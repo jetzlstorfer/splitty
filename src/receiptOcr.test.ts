@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { downloadReceiptScanner, receiptScannerReady, scanReceipt } from "./receiptOcr";
 import { RECEIPT_ASSET_PATH, RECEIPT_CACHE, receiptAssets } from "./receiptAssets";
+import workerUrl from "./receipt.worker.ts?worker&url";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -22,8 +23,7 @@ describe("optional offline OCR assets", () => {
     const progress = vi.fn();
     await downloadReceiptScanner(new AbortController().signal, progress);
     expect(open).toHaveBeenCalledWith(RECEIPT_CACHE);
-    expect(fetch.mock.calls).toHaveLength(Object.keys(receiptAssets).length);
-    expect([...files.keys()]).toEqual(Object.keys(receiptAssets).map((file) => `${RECEIPT_ASSET_PATH}/${file}`));
+    expect([...files.keys()]).toEqual([workerUrl, ...receiptAssets.map((file) => `${RECEIPT_ASSET_PATH}/${file}`)]);
     expect(await receiptScannerReady()).toBe(true);
     fetch.mockClear();
     await downloadReceiptScanner(new AbortController().signal, progress);

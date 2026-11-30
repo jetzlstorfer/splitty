@@ -1,26 +1,28 @@
-import { createWorker, OEM } from "tesseract.js";
+import { PaddleOCR } from "@paddleocr/paddleocr-js";
+import cv from "@techstark/opencv-js";
+import { detectionModel, recognitionModel, RECEIPT_ASSET_PATH } from "./receiptAssets";
+import { extractPaddleReceipt } from "./receiptLayout";
 import type { OcrMessage } from "./receiptOcr";
 
 const send = (message: OcrMessage) => self.postMessage(message);
+const base = new URL(`${RECEIPT_ASSET_PATH}/`, self.location.origin).href;
+let engine: ReturnType<typeof PaddleOCR.create> | undefined;
 
-self.onmessage = async ({ data }: MessageEvent<{ image: ArrayBuffer; assetPath: string }>) => {
+self.onmessage = async ({ data }: MessageEvent<ImageData>) => {
   try {
-    const worker = await createWorker(["deu", "eng"], OEM.LSTM_ONLY, {
-      workerPath: `${data.assetPath}/worker.min.js`,
-      corePath: data.assetPath,
-      langPath: data.assetPath,
-      workerBlobURL: false,
-      // The app caches the compressed models together with the runtime for offline use.
-      cacheMethod: "none",
-      logger: ({ status, progress }) => send({
-        type: "progress", value: { phase: status === "recognizing text" ? "recognize" : "prepare", progress }
-      }),
-      errorHandler: () => send({ type: "error" })
+    engine ??= PaddleOCR.create({
+      textDetectionModelName: detectionModel, textDetectionModelAsset: { url: `${base}${detectionModel}.tar` },
+      textRecognitionModelName: recognitionModel, textRecognitionModelAsset: { url: `${base}${recognitionModel}.tar` },
+      ortOptions: { backend: "wasm", wasmPaths: base, numThreads: 1 }
     });
+    const ocr = await engine;
+    send({ type: "recognize" });
+    // A Mat skips the SDK's DOM canvas adapter and uses the OpenCV instance it just initialized.
+    const image = cv.matFromImageData(data);
     try {
-      const { data: result } = await worker.recognize(new Blob([data.image], { type: "image/png" }));
-      send({ type: "result", text: result.text, confidence: result.confidence });
-    } finally { await worker.terminate(); }
+      const [result] = await ocr.predict(image);
+      send({ type: "result", draft: extractPaddleReceipt(result.items) });
+    } finally { image.delete(); }
   } catch {
     send({ type: "error" });
   }

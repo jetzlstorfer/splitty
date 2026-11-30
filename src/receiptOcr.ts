@@ -1,18 +1,22 @@
-import { extractReceipt, type ReceiptDraft } from "./receipt";
+import type { ReceiptDraft } from "./receipt";
 import { RECEIPT_ASSET_PATH, RECEIPT_CACHE, receiptAssets } from "./receiptAssets";
+import { findReceiptRegion, type ReceiptRegion } from "./receiptImage";
+import workerUrl from "./receipt.worker.ts?worker&url";
 
-export interface OcrProgress { phase: "download" | "prepare" | "recognize"; progress: number }
+export type OcrProgress = { phase: "download"; progress: number } | { phase: "prepare" | "recognize" };
 export type OcrMessage =
-  | { type: "progress"; value: OcrProgress }
-  | { type: "result"; text: string; confidence: number }
+  | { type: "recognize" }
+  | { type: "result"; draft: ReceiptDraft }
   | { type: "error" };
 
-const assetUrls = Object.keys(receiptAssets).map((name) => `${RECEIPT_ASSET_PATH}/${name}`);
+const assetUrls = [workerUrl, ...receiptAssets.map((name) => `${RECEIPT_ASSET_PATH}/${name}`)];
 const validAsset = (response?: Response) => response?.ok && !response.headers.get("content-type")?.includes("text/html");
+// Immutable same-origin files: a module import may send Origin where the download fetch didn't.
+const matchAsset = (cache: Cache, url: string) => cache.match(url, { ignoreVary: true });
 
 export async function receiptScannerReady(): Promise<boolean> {
   const cache = await caches.open(RECEIPT_CACHE);
-  const responses = await Promise.all(assetUrls.map((url) => cache.match(url)));
+  const responses = await Promise.all(assetUrls.map((url) => matchAsset(cache, url)));
   return responses.every(validAsset);
 }
 
@@ -21,7 +25,7 @@ export async function downloadReceiptScanner(signal: AbortSignal, progress: (val
   for (const [index, url] of assetUrls.entries()) {
     signal.throwIfAborted();
     progress({ phase: "download", progress: index / assetUrls.length });
-    if (validAsset(await cache.match(url))) continue;
+    if (validAsset(await matchAsset(cache, url))) continue;
     let response: Response;
     try {
       response = await fetch(url, { signal });
@@ -42,7 +46,7 @@ export async function downloadReceiptScanner(signal: AbortSignal, progress: (val
   signal.throwIfAborted();
 }
 
-async function prepareImage(file: File, signal: AbortSignal): Promise<ArrayBuffer> {
+async function prepareImage(file: File, signal: AbortSignal): Promise<ImageData> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
     throw new Error("Choose a JPEG, PNG or WebP receipt photo.");
   }
@@ -55,57 +59,80 @@ async function prepareImage(file: File, signal: AbortSignal): Promise<ArrayBuffe
   }
   try {
     signal.throwIfAborted();
-    const scale = Math.min(1, 4000 / Math.max(image.width, image.height), Math.sqrt(6_000_000 / (image.width * image.height)));
+    const region = locateReceipt(image);
+    const sourceX = region ? region.left * image.width : 0;
+    const sourceY = region ? region.top * image.height : 0;
+    const sourceWidth = region ? (region.right - region.left) * image.width : image.width;
+    const sourceHeight = region ? (region.bottom - region.top) * image.height : image.height;
+    const scale = Math.min(1, 1600 / Math.max(sourceWidth, sourceHeight));
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
-    const context = canvas.getContext("2d");
+    canvas.width = Math.max(1, Math.round(sourceWidth * scale));
+    canvas.height = Math.max(1, Math.round(sourceHeight * scale));
+    const context = canvas.getContext("2d", { willReadFrequently: true });
     if (!context) throw new Error("Could not read this receipt. Try a clearer photo or enter it manually.");
     context.fillStyle = "white";
     context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => {
-      if (value) resolve(value);
-      else reject(new Error("Could not read this receipt. Try a clearer photo or enter it manually."));
-    }, "image/png"));
-    return await blob.arrayBuffer();
+    context.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, canvas.width, canvas.height);
+    return context.getImageData(0, 0, canvas.width, canvas.height);
   } finally { image.close(); }
 }
 
+function locateReceipt(image: ImageBitmap): ReceiptRegion | undefined {
+  const scale = Math.min(1, 400 / Math.max(image.width, image.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(image.width * scale));
+  canvas.height = Math.max(1, Math.round(image.height * scale));
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return undefined;
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return findReceiptRegion(context.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+}
+
+// Only completed, idle workers are shared. Cancellation must never terminate another scan.
+let idleWorker: Worker | undefined;
+let idleTimer: number | undefined;
+function releaseIdleWorker() {
+  clearTimeout(idleTimer);
+  idleWorker?.terminate();
+  idleWorker = undefined;
+}
+
 export async function scanReceipt(file: File, signal: AbortSignal, progress: (value: OcrProgress) => void): Promise<ReceiptDraft> {
-  progress({ phase: "prepare", progress: 0 });
+  progress({ phase: "prepare" });
   const image = await prepareImage(file, signal);
   signal.throwIfAborted();
-  // Owning Tesseract in a dedicated parent worker makes even initialization cancellable.
-  const worker = new Worker(new URL("./receipt.worker.ts", import.meta.url), { type: "module" });
+  clearTimeout(idleTimer);
+  const worker = idleWorker ?? new Worker(workerUrl, { type: "module" });
+  idleWorker = undefined;
+  let cleanup: (() => void) | undefined;
   try {
-    const result = await new Promise<{ text: string; confidence: number }>((resolve, reject) => {
-      let settled = false;
-      const finish = (error?: Error, value?: { text: string; confidence: number }) => {
-        if (settled) return;
-        settled = true;
+    const draft = await new Promise<ReceiptDraft>((resolve, reject) => {
+      const abort = () => reject(new DOMException("Receipt scan cancelled", "AbortError"));
+      const fail = () => reject(new Error("Could not read this receipt. Try a clearer photo or enter it manually."));
+      const timer = window.setTimeout(() => reject(new Error("Scanning took too long. Try a smaller, clearer photo or enter it manually.")), 120_000);
+      signal.addEventListener("abort", abort, { once: true });
+      cleanup = () => {
         clearTimeout(timer);
         signal.removeEventListener("abort", abort);
-        if (error) reject(error);
-        else if (value) resolve(value);
+        worker.onmessage = worker.onerror = worker.onmessageerror = null;
       };
-      const abort = () => finish(new DOMException("Receipt scan cancelled", "AbortError"));
-      const timer = window.setTimeout(() => finish(new Error("Scanning took too long. Try a smaller, clearer photo or enter it manually.")), 120_000);
-      signal.addEventListener("abort", abort, { once: true });
-      worker.onerror = () => finish(new Error("Could not read this receipt. Try a clearer photo or enter it manually."));
+      worker.onerror = worker.onmessageerror = fail;
       worker.onmessage = ({ data }: MessageEvent<OcrMessage>) => {
-        if (settled) return;
-        if (data.type === "progress") progress(data.value);
-        else if (data.type === "error") finish(new Error("Could not read this receipt. Try a clearer photo or enter it manually."));
-        else finish(undefined, data);
+        if (data.type === "recognize") progress({ phase: "recognize" });
+        else if (data.type === "result") resolve(data.draft);
+        else fail();
       };
-      worker.postMessage({ image, assetPath: new URL(RECEIPT_ASSET_PATH, location.origin).href }, [image]);
+      worker.postMessage(image, [image.data.buffer]);
     });
     signal.throwIfAborted();
-    return extractReceipt(result.text, result.confidence);
-  } finally {
-    worker.onmessage = null;
-    worker.onerror = null;
+    releaseIdleWorker();
+    idleWorker = worker;
+    idleTimer = window.setTimeout(releaseIdleWorker, 60_000);
+    return draft;
+  } catch (error) {
     worker.terminate();
+    throw error;
+  } finally {
+    cleanup?.();
   }
 }

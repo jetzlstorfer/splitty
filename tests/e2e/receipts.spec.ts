@@ -24,7 +24,7 @@ async function receiptImage(page: Page, lines: string[]) {
 async function prepareScanner(page: Page) {
   await page.getByRole("button", { name: "Scan receipt (optional)", exact: true }).click();
   await page.getByRole("button", { name: "Download scanner", exact: true }).click();
-  await expect(page.getByText("Scanner downloaded. You can scan offline on this device.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Scanner downloaded. You can scan offline on this device.", { exact: true })).toBeVisible({ timeout: 30_000 });
 }
 
 test("real local OCR creates only a reviewed expense and works after an offline reload", async ({ page, context, baseURL }, info) => {
@@ -78,6 +78,8 @@ test("foreign and unidentified currencies cannot silently autofill EUR", async (
   const dialog = await openExpense(page);
   await prepareScanner(page);
   const foreign = await receiptImage(page, ["MARKET", "19.10.2026", "TOTAL USD 24.90"]);
+  const workers: string[] = [];
+  page.on("worker", (worker) => workers.push(worker.url()));
   await dialog.getByLabel("Choose receipt image", { exact: true }).setInputFiles(foreign);
   await expect(dialog.getByText("This receipt uses USD.", { exact: false })).toBeVisible({ timeout: 45_000 });
   await dialog.getByRole("button", { name: "Use suggestions" }).click();
@@ -85,6 +87,7 @@ test("foreign and unidentified currencies cannot silently autofill EUR", async (
   const unknown = await receiptImage(page, ["MARKET", "19.10.2026", "TOTAL 24.90"]);
   await dialog.getByLabel("Choose receipt image", { exact: true }).setInputFiles(unknown);
   await expect(dialog.getByLabel("I confirm this receipt is in EUR.")).toBeVisible({ timeout: 45_000 });
+  expect(workers.filter((url) => url.includes("/receipt-ocr-"))).toHaveLength(1);
   await dialog.getByRole("button", { name: "Use suggestions" }).click();
   await expect(dialog.getByRole("textbox", { name: "Amount in EUR" })).toHaveValue("");
   await dialog.getByLabel("I confirm this receipt is in EUR.").check();

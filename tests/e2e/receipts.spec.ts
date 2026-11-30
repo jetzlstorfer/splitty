@@ -73,6 +73,19 @@ test("real local OCR creates only a reviewed expense and works after an offline 
   expect(requests.filter((request) => request.method !== "GET")).toEqual([]);
 });
 
+test("DEBUG variants", async ({ page }) => {
+  test.setTimeout(180_000);
+  const dialog = await openExpense(page);
+  await prepareScanner(page);
+  const results: string[] = [];
+  for (const lines of [["MARKET", "19.10.2026", "TOTAL 24.90"], ["MARKET", "19.10.2026", "TOTAL 24,90"], ["MARKET", "19.10.2026", "TOTAL: 24.90"], ["MARKET", "19.10.2026", "BROT 2,00", "TOTAL 24.90"], ["MARKET", "19.10.2026", "TOTAL 24.90"]]) {
+    await dialog.getByLabel("Choose receipt image", { exact: true }).setInputFiles(await receiptImage(page, lines));
+    await page.waitForTimeout(12_000);
+    results.push(`${lines.join(" | ")} => ${(await dialog.locator(".receipt-result dd").allInnerTexts()).join(" / ")} || ${(await dialog.locator(".receipt-result ~ p, .receipt-result + *").allInnerTexts()).join(" ; ")}`);
+  }
+  throw new Error(`DEBUG-VARIANTS\n${results.join("\n")}`);
+});
+
 test("foreign and unidentified currencies cannot silently autofill EUR", async ({ page }) => {
   test.setTimeout(120_000);
   const dialog = await openExpense(page);

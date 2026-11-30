@@ -81,7 +81,7 @@ To enable this lookup in an external tenant, open the **Splitty web app registra
 
 For conflict handling, data retention, and the full sync lifecycle, see [synchronization and deployment](docs/synchronization-and-deployment.md).
 
-For the shared multi-household design and Azure cost outlook, see the [multi-tenant plan](docs/multi-tenant-plan.md). The code includes Entra-based accounts, local-history adoption, household-scoped sessions and storage, invitations, lifecycle controls, and quota/rate enforcement. Production runs on **Static Web Apps Free** and accepts new households (see [Registration](#registration)). Scheduled backups, purge and cleanup jobs, monitoring, alerts and a budget have been deployed there since 2026-11-27; see [operations](docs/operations.md) for verification and open items.
+For the shared multi-household design and Azure cost outlook, see the [architecture notes](docs/architecture.md). The code includes Entra-based accounts, local-history adoption, household-scoped sessions and storage, invitations, lifecycle controls, and quota/rate enforcement. Production runs on **Static Web Apps Free** and accepts new households (see [Registration](#registration)). Scheduled backups, purge and cleanup jobs, monitoring, alerts and a budget have been deployed there since 2026-11-27; see [operations](docs/operations.md) for verification and open items.
 
 ### Several households
 
@@ -204,7 +204,7 @@ manual enabling steps and what has not been verified. Enable them on any deploym
 New households can be created while the Static Web App application setting `ALLOW_NEW_HOUSEHOLDS` is `true`.
 Production has accepted them since 2026-11-27: anyone who signs in with email, Google or Microsoft can create a
 household and invite a partner, within the per-user, per-household and per-IP limits in the
-[multi-tenant plan](docs/multi-tenant-plan.md#operations). That value is a live app setting, not Bicep
+[architecture notes](docs/architecture.md#operations). That value is a live app setting, not Bicep
 state. A new deployment must set it to `true` once, because with `false` nobody can create the first household.
 
 To pause or reopen registration without a deployment, and for what the setting does and does not affect, see

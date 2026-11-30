@@ -4,8 +4,8 @@ Operational infrastructure was first deployed on 2026-11-27: a separate jobs app
 Application Insights with ingestion-time scrubbing, three alerts, and a monthly resource-group budget of EUR 20.
 SWA remains **Free**. The rollout uses the existing custom domain and ledger
 storage. New households have been accepted since the same day (see [Registration](#registration)). The verification
-record is below and the [open items](#open-items) are at the end; the plan has the
-[operations decisions](multi-tenant-plan.md#operations).
+record is below and the [open items](#open-items) are at the end; the
+[operations decisions](architecture.md#operations) are in the architecture notes.
 
 ## Registration
 
@@ -35,7 +35,7 @@ Invoke-RestMethod https://<app-origin>/api/auth/config
   `ALLOW_NEW_HOUSEHOLDS must be true or false.`; an empty value means `false` on a hosted deployment.
 - While `true`, any account that signs in with a supported provider can create a household. The limits still apply:
   3 new households per user per 30 days, 20 sign-in or session-recovery attempts per IP address per minute, and the
-  per-household quotas in the [plan](multi-tenant-plan.md#operations). The plan relies on Entra's email verification
+  per-household quotas in the [architecture notes](architecture.md#operations). The design relies on Entra's email verification
   as the initial protection against automated sign-ups.
 - While `false`, an account with no household and no valid invitation gets 403
   `New household registration is currently closed.`, including a former member who left their household. Existing

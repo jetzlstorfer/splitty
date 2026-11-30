@@ -86,7 +86,7 @@ test("foreign and unidentified currencies cannot silently autofill EUR", async (
   await expect(dialog.getByRole("textbox", { name: "Amount in EUR" })).toHaveValue("");
   const unknown = await receiptImage(page, ["MARKET", "19.10.2026", "TOTAL 24.90"]);
   await dialog.getByLabel("Choose receipt image", { exact: true }).setInputFiles(unknown);
-  await expect(dialog.getByLabel("I confirm this receipt is in EUR.")).toBeVisible({ timeout: 45_000 });
+  await expect(dialog.getByLabel("I confirm this receipt is in EUR.")).toBeVisible({ timeout: 45_000 }).catch(async (error) => { throw new Error(`DEBUG-DIALOG: ${await dialog.innerText()}\n${error}`); });
   expect(workers.filter((url) => url.includes("/receipt-ocr-"))).toHaveLength(1);
   await dialog.getByRole("button", { name: "Use suggestions" }).click();
   await expect(dialog.getByRole("textbox", { name: "Amount in EUR" })).toHaveValue("");

@@ -1,0 +1,20 @@
+Splitty receipt scanner
+
+PaddleOCR.js 0.4.2 and PP-OCRv6 tiny models: PaddlePaddle Authors, Apache-2.0
+(LICENSE-paddle.txt). The unmodified ONNX inference archives below are the
+official models selected by the SDK. No receipt images or training data from
+Splitty are included.
+
+Upstream directory:
+https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/
+Local name          Upstream archive                        SHA-256
+PP-OCRv6_tiny_det.tar  PP-OCRv6_tiny_det_onnx_infer.tar  ff6ab415b0a6e0c488550f2fb5d5046f1719848df220b2dc21b56402a65bc05d
+PP-OCRv6_tiny_rec.tar  PP-OCRv6_tiny_rec_onnx_infer.tar  1e13b22717b1edd89d4cde4fda272b6c17d5b505c97c2baea99da1a3a2d54b29
+
+OpenCV.js (@techstark/opencv-js): OpenCV contributors, Apache-2.0.
+ONNX Runtime Web: Microsoft Corporation, MIT (LICENSE-onnxruntime.txt
+and NOTICES-onnxruntime.txt).
+js-yaml: Vitaly Puzrin, MIT (LICENSE-js-yaml.txt).
+Clipper: Angus Johnson (2010-2017), JavaScript translation by Timo,
+Boost Software License 1.0 (LICENSE-clipper.txt). Includes JSBN,
+Copyright (c) 2005 Tom Wu (LICENSE-jsbn.txt).

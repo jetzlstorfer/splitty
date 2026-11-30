@@ -100,24 +100,28 @@ the site root after verification; Google periodically checks it again.
 ## Local receipt scanning
 
 In a **new expense**, choose **Beleg scannen (optional) / Scan receipt (optional)**,
-then **Scanner herunterladen / Download scanner**. The optional download is about
-16 MB, hosted with Splitty rather than a third-party OCR service. It includes the
-Tesseract.js WebAssembly runtime and German/English language data. Manual entry
+then **Scanner herunterladen / Download scanner**. The optional scanner is about
+32 MB before HTTP compression. Splitty hosts the PaddleOCR runtime and the
+PP-OCRv6 tiny detection and recognition models itself. Manual entry
 does not download these assets and does not depend on the scanner.
 
 Take a photo with the Android camera picker or choose a JPEG, PNG, or WebP image
-under 20 MB. Use a sharp, upright photo cropped around the receipt. Processing
-runs locally in a cancellable worker; keep the app open while scanning. Large
-photos are resized before recognition. Speed and accuracy depend on the phone,
-receipt layout, print quality, and lighting; this is best-effort autofill, not
-reliable financial document understanding.
+under 20 MB. Use a sharp, upright photo of the whole receipt. The receipt is
+cropped when it can be distinguished from its background, then resized to at
+most 1600 pixels on its longest side. Processing runs locally in a cancellable
+worker; keep the app open while scanning. The worker stays warm for one minute
+after a successful scan so the next receipt need not reload the models. Speed
+and accuracy depend on the phone, receipt layout, print quality, and lighting;
+this is best-effort autofill, not reliable financial document understanding.
 
 Review the suggested merchant, date, total, currency, and any warnings. **Use
 suggestions** copies identified fields into the editable expense form; fields
 without a suggestion keep their existing value. Payer and split are unchanged.
 Review/correct the form and explicitly **Save** it. Scanning, retrying, cancelling,
 closing the form, or applying suggestions never creates an expense on its own.
-Low-confidence text and ambiguous totals/dates are left for manual entry.
+Lines recognized with low confidence are ignored, and ambiguous totals/dates are
+left for manual entry. If the total line is unreadable, a cash payment minus its
+change is suggested instead.
 Recognized text is available for inspection while the form is open.
 
 The ledger remains EUR-only. A detected foreign or mixed currency never fills
@@ -140,8 +144,10 @@ existing household sync and backups. There is no cloud OCR fallback, OCR API key
 per-scan OCR charge, or added receipt storage; normal static hosting/download
 costs still apply. Use a trusted device with a screen lock, as with the ledger.
 
-The build serves the pinned OCR packages under `receipt-ocr-v1`, including their
-runtime license notices. When updating the runtime or language packages, bump
+The build serves the pinned OCR packages and model archives under `receipt-ocr-v2`.
+Devices that downloaded the previous engine need to download the new scanner once.
+For model provenance and licenses see [the scanner notices](public/receipt-ocr-v2/NOTICE.txt).
+When updating the runtime or models, bump
 the asset/cache version in `src\receiptAssets.ts`, the service-worker route in
 `vite.config.ts`, and the fallback exclusion in `public\staticwebapp.config.json`
 together so cached assets cannot mix incompatible versions.

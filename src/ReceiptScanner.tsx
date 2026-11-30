@@ -47,7 +47,7 @@ export default function ReceiptScanner({ apply, onBusyChange }: {
     const controller = new AbortController();
     active.current = controller;
     onBusyChange(true);
-    setProgress({ phase: "prepare", progress: 0 });
+    setProgress({ phase: "prepare" });
     setError(""); setResult(null); setConfirmedEUR(false); setApplied(false);
     try {
       await operation(controller.signal);
@@ -89,7 +89,7 @@ export default function ReceiptScanner({ apply, onBusyChange }: {
     {expanded && <div className="receipt-content">
       <p className="muted">{t("Photos are read on this device, never uploaded or stored by Splitty. Only expenses you save are synced.")}</p>
       {ready ? <p className="success">{t("Scanner downloaded. You can scan offline on this device.")}</p> : <>
-        <p className="muted">{t("Download the scanner once (about 16 MB) for German and English receipts. Clearing browser data removes it.")}</p>
+        <p className="muted">{t("Download the scanner once (about 32 MB) for German and English receipts. Clearing browser data removes it.")}</p>
         <button className="secondary" type="button" disabled={!!progress} onClick={() => void run(async (signal) => {
           await downloadReceiptScanner(signal, setProgress);
           setReady(true);
@@ -103,9 +103,9 @@ export default function ReceiptScanner({ apply, onBusyChange }: {
           </label>)}
       </div>
       {progress && <div role="status">
-        <p>{t(progress.phase === "download" ? "Downloading scanner: {progress}%" : progress.phase === "recognize" ? "Reading receipt: {progress}%" : "Preparing receipt scanner…",
-          { progress: number(Math.round(progress.progress * 100)) })}</p>
-        <progress aria-label={t("Receipt scan progress")} max={1} value={progress.progress} />
+        <p>{progress.phase === "download" ? t("Downloading scanner: {progress}%", { progress: number(Math.round(progress.progress * 100)) })
+          : t(progress.phase === "recognize" ? "Reading receipt…" : "Preparing receipt scanner…")}</p>
+        <progress aria-label={t("Receipt scan progress")} max={1} value={progress.phase === "download" ? progress.progress : undefined} />
         <button className="text-button" type="button" onClick={cancel}>{t("Cancel scan")}</button>
       </div>}
       {error && <p className="error" role="alert">{message(error)}</p>}

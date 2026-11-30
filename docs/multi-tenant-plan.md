@@ -323,7 +323,7 @@ a useful initial budget target, not a validated capacity guarantee.
   Standard is an optional upgrade with an indicative base price of about
   $9 per app/month, not per household. Recheck pricing and quotas before
   upgrading, and change the Bicep SKU as well as the live hosting plan.
-  Include optional receipt-scanner downloads (about 16 MB per uncached device)
+  Include optional receipt-scanner downloads (about 32 MB uncompressed per uncached device)
   when estimating bandwidth; an empty metric series is not proof of no usage.
 - **Storage:** Table Storage is inexpensive for small text records. Include
   current records, retained changes, operation receipts, tombstones, and

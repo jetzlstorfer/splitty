@@ -21,7 +21,7 @@ export default defineConfig({
     },
     {
       name: "webkit",
-      testMatch: ["**/webkit.spec.ts", "**/theme.spec.ts", "**/controls.spec.ts", "**/sync-popover-layout.spec.ts", "**/todo-motion.spec.ts"],
+      testMatch: ["**/webkit.spec.ts", "**/theme.spec.ts", "**/controls.spec.ts", "**/sync-popover-layout.spec.ts", "**/todo-motion.spec.ts", "**/receipts.spec.ts"],
       use: { browserName: "webkit", isMobile: true, hasTouch: true }
     }
   ]

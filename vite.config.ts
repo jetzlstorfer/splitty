@@ -3,15 +3,28 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { RECEIPT_ASSET_PATH, RECEIPT_CACHE, receiptAssets } from "./src/receiptAssets";
+import { RECEIPT_ASSET_PATH, RECEIPT_CACHE, ortFiles } from "./src/receiptAssets";
 
-const ocrFiles = Object.entries(receiptAssets).map(([name, source]) => ({
+const ocrFiles = ortFiles.map((name) => ({
   url: `${RECEIPT_ASSET_PATH}/${name}`,
-  source: resolve("node_modules", source),
-  contentType: name.endsWith(".gz") ? "application/gzip" : name.endsWith(".txt") ? "text/plain" : "text/javascript"
+  source: resolve("node_modules/onnxruntime-web/dist", name),
+  contentType: name.endsWith(".wasm") ? "application/wasm" : "text/javascript"
 }));
 
 export default defineConfig({
+  optimizeDeps: { include: ["@paddleocr/paddleocr-js", "@techstark/opencv-js", "onnxruntime-web"] },
+  resolve: { alias: [{
+    find: /^onnxruntime-web$/,
+    replacement: resolve("node_modules/onnxruntime-web/dist/ort.wasm.min.mjs")
+  }] },
+  worker: {
+    format: "es",
+    rolldownOptions: { output: {
+      codeSplitting: false,
+      entryFileNames: `${RECEIPT_ASSET_PATH.slice(1)}/[name]-[hash].js`,
+      assetFileNames: `${RECEIPT_ASSET_PATH.slice(1)}/[name]-[hash][extname]`
+    } }
+  },
   plugins: [
     react(),
     {
@@ -63,9 +76,9 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/receipt-ocr-/],
         cleanupOutdatedCaches: true,
         runtimeCaching: [{
-          urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.startsWith("/receipt-ocr-v1/"),
+          urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.startsWith("/receipt-ocr-v2/"),
           handler: "CacheFirst",
-          options: { cacheName: RECEIPT_CACHE, cacheableResponse: { statuses: [200] } }
+          options: { cacheName: RECEIPT_CACHE, matchOptions: { ignoreVary: true }, cacheableResponse: { statuses: [200] } }
         }]
       }
     })

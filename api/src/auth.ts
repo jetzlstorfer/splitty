@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes } from "node:crypto";
 import type { TableClient } from "@azure/data-tables";
 import type { Member } from "../../shared/model";
 import type { AccountProfile } from "../../shared/profile";
+import { sessionMaxAgeMs } from "../../shared/session";
 import { HttpError, type Config } from "./config";
 import { addHouseholdMembership, removeIndexedMembership } from "./membershipIndex";
 import { optionalEntity, statusCode } from "./storage";
@@ -11,16 +12,17 @@ const randomToken = () => randomBytes(32).toString("base64url");
 const sessionPartition = "sessions";
 const householdPartition = (householdId: string) => `h-${householdId}`;
 const sessionName = (config: Config) => config.local ? "splitty-local" : "__Host-splitty";
-const sessionMaxAge = 400 * 24 * 60 * 60;
+const sessionMaxAge = sessionMaxAgeMs / 1000;
 
 export interface AuthContext extends AccountProfile {
   userId: string;
   householdId: string;
   member: Member;
   sessionId?: string;
+  sessionExpiresAt?: number;
 }
 
-type SessionEntity = AuthContext & { membershipId: string };
+type SessionEntity = AuthContext & { membershipId: string; expiresAt?: number; timestamp?: string };
 interface MembershipEntity { userId: string; member: Member; active: boolean; membershipId: string }
 interface UserAuthorizationEntity { userId: string; deletionRequestedAt?: number }
 interface HouseholdAuthorizationEntity { deletedAt?: number }
@@ -72,7 +74,8 @@ export function householdSuccessor(request: Request, config: Config, membershipI
 }
 
 export async function createUserSession(
-  config: Config, table: TableClient, context: AuthContext, replacement?: { source: string; key: string }
+  config: Config, table: TableClient, context: AuthContext,
+  replacement?: { source: string; key: string; expiresAt: number }
 ): Promise<{ cookie: string; deviceKey: string }> {
   if (!isStableId(context.userId) || !isStableId(context.householdId)
     || (context.member !== "a" && context.member !== "b")) {
@@ -80,6 +83,10 @@ export async function createUserSession(
   }
   const membership = await requireMembership(table, context);
   const raw = replacement?.key ?? randomToken();
+  const expiresAt = replacement?.expiresAt ?? Date.now() + sessionMaxAgeMs;
+  if (!Number.isSafeInteger(expiresAt) || expiresAt <= Date.now()) {
+    throw new HttpError(401, "Sign in to sync this device.");
+  }
   const session = {
     partitionKey: sessionPartition,
     rowKey: `s-${digest(raw)}`,
@@ -87,6 +94,7 @@ export async function createUserSession(
     householdId: context.householdId,
     member: context.member,
     membershipId: membership.membershipId,
+    expiresAt,
     signInProvider: context.signInProvider,
     displayName: context.displayName,
     email: context.email,
@@ -133,8 +141,28 @@ async function requireMembership(table: TableClient, context: AuthContext): Prom
 async function verifySession(value: string | null, config: Config, table: TableClient) {
   if (!isSessionKey(value)) throw new HttpError(401, "Sign in to sync this device.");
   const key = `s-${digest(value)}`;
-  const session = await optionalEntity<SessionEntity>(table, sessionPartition, key);
+  let session = await optionalEntity<SessionEntity>(table, sessionPartition, key);
+  if (session && session.expiresAt === undefined) {
+    const createdAt = Date.parse(session.timestamp ?? "");
+    const legacyExpiry = createdAt + sessionMaxAgeMs;
+    if (!Number.isSafeInteger(createdAt) || !Number.isSafeInteger(legacyExpiry) || legacyExpiry <= Date.now()) {
+      throw new HttpError(401, "Sign in to sync this device.");
+    }
+    try {
+      await table.updateEntity({
+        partitionKey: sessionPartition, rowKey: key, expiresAt: legacyExpiry
+      }, "Merge", { etag: session.etag });
+      session = { ...session, expiresAt: legacyExpiry };
+    } catch (error) {
+      if (![404, 412].includes(statusCode(error) ?? 0)) throw error;
+      session = await optionalEntity<SessionEntity>(table, sessionPartition, key);
+    }
+  }
   if (session) {
+    if (typeof session.expiresAt !== "number" || !Number.isSafeInteger(session.expiresAt)
+      || session.expiresAt <= Date.now()) {
+      throw new HttpError(401, "Sign in to sync this device.");
+    }
     if (!isStableId(session.userId) || !isStableId(session.householdId)
       || (session.member !== "a" && session.member !== "b") || !isStableId(session.membershipId)) {
       throw new HttpError(401, "Sign in to sync this device.");
@@ -153,7 +181,9 @@ async function verifySession(value: string | null, config: Config, table: TableC
     if (session.membershipId !== membership.membershipId) {
       throw new HttpError(401, "Your household access has been revoked. Sign in again.");
     }
-    return { ...context, sessionId: key, membershipId: membership.membershipId };
+    return {
+      ...context, sessionId: key, membershipId: membership.membershipId, sessionExpiresAt: session.expiresAt
+    };
   }
   throw new HttpError(401, "Sign in to sync this device.");
 }

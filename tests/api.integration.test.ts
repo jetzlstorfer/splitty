@@ -254,6 +254,27 @@ describe.skipIf(!enabled)("Azure Table Storage integration (Azurite)", () => {
     expect((await call("auth/resume", { deviceKey })).status).toBe(401);
     expect((await call("me", undefined, cookie)).status).toBe(401);
   });
+  it("migrates existing sessions and enforces their absolute expiry", async () => {
+    const signedIn = await call("auth/local", { member: "a" });
+    const { deviceKey } = await signedIn.json() as { deviceKey: string };
+    const rowKey = `s-${createHash("sha256").update(deviceKey).digest("hex")}`;
+    const { auth } = await tables(getConfig());
+    const stored = await auth.getEntity<Record<string, unknown>>("sessions", rowKey);
+    const legacySession = { ...stored };
+    delete legacySession.etag;
+    delete legacySession.timestamp;
+    delete legacySession.expiresAt;
+    await auth.updateEntity(legacySession, "Replace", { etag: stored.etag });
+
+    expect((await call("auth/resume", { deviceKey })).status).toBe(200);
+    const migrated = await auth.getEntity<{ expiresAt: number }>("sessions", rowKey);
+    expect(migrated.expiresAt).toBeGreaterThan(Date.now());
+
+    await auth.updateEntity({
+      partitionKey: "sessions", rowKey, expiresAt: Date.now() - 1
+    }, "Merge");
+    expect((await call("auth/resume", { deviceKey })).status).toBe(401);
+  });
   it("binds a session to its active household membership, not a request parameter", async () => {
     const householdId = `tenant-${crypto.randomUUID()}`;
     const userId = `user-${crypto.randomUUID()}`;

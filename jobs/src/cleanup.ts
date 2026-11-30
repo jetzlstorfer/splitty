@@ -1,4 +1,5 @@
 import { odata, type TableClient } from "@azure/data-tables";
+import { sessionMaxAgeMs } from "../../shared/session";
 import { collect, day, deleteUnchanged, entities, isTime, type DeleteResult, type VersionedKey } from "./common";
 import type { DataTables } from "./tables";
 
@@ -7,6 +8,7 @@ export interface CleanupSummary {
   bootstraps: number;
   invitations: number;
   rateLimits: number;
+  sessions: number;
   failures: number;
 }
 
@@ -34,11 +36,21 @@ async function sweep(
 
 const expired = (now: number) => (row: Row) => isTime(row.expiresAt) && row.expiresAt < now;
 
-/** Removes expired sign-in state, invitations and stale rate-limit counters. Sessions are not expired here. */
+/** Removes expired sign-in state, sessions, invitations and stale rate-limit counters. */
 export async function cleanupExpired(tables: DataTables, now: number): Promise<CleanupSummary> {
   const { auth } = tables;
   const transactions = await sweep(auth, odata`PartitionKey eq ${"entra-transactions"}`, ["expiresAt"], expired(now));
   const bootstraps = await sweep(auth, odata`PartitionKey eq ${"device-bootstrap"}`, ["expiresAt"], expired(now));
+  const sessions = await sweep(
+    auth,
+    odata`PartitionKey eq ${"sessions"}`,
+    ["expiresAt", "Timestamp"],
+    (row) => {
+      if (row.expiresAt !== undefined) return expired(now)(row);
+      const createdAt = typeof row.timestamp === "string" ? Date.parse(row.timestamp) : Number.NaN;
+      return isTime(createdAt + sessionMaxAgeMs) && createdAt + sessionMaxAgeMs < now;
+    }
+  );
   const invitations = await sweep(
     auth,
     odata`PartitionKey ge ${"h-"} and PartitionKey lt ${"h."} and RowKey ge ${"i"} and RowKey lt ${"j"}`,
@@ -56,6 +68,7 @@ export async function cleanupExpired(tables: DataTables, now: number): Promise<C
     bootstraps: bootstraps.deleted,
     invitations: invitations.deleted,
     rateLimits: rateLimits.deleted,
-    failures: transactions.failed + bootstraps.failed + invitations.failed + rateLimits.failed
+    sessions: sessions.deleted,
+    failures: transactions.failed + bootstraps.failed + sessions.failed + invitations.failed + rateLimits.failed
   };
 }

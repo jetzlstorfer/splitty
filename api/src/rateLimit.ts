@@ -12,7 +12,11 @@ interface RateLimitEntity {
 const partition = (key: string) => `limit-${createHash("sha256").update(key).digest("hex")}`;
 
 export function signInRateLimitKey(forwardedFor: string | null): string {
-  const clientIp = forwardedFor?.split(",").at(-1)?.trim();
+  const forwardedIp = forwardedFor?.split(",").at(-1)?.trim();
+  const bracketedIp = forwardedIp?.match(/^\[([^\]]+)\](?::\d+)?$/)?.[1];
+  const ipv4WithPort = forwardedIp?.match(/^(.+):\d+$/);
+  const clientIp = bracketedIp
+    ?? (ipv4WithPort && isIP(ipv4WithPort[1]) === 4 ? ipv4WithPort[1] : forwardedIp);
   // Static Web Apps may omit the client IP; keep a shared cap rather than blocking sign-in.
   return `sign-in:${clientIp && isIP(clientIp) ? clientIp : "shared"}`;
 }

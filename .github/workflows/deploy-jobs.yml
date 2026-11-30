@@ -21,6 +21,7 @@ jobs:
     uses: ./.github/workflows/check.yml
     with:
       run-e2e: false
+      upload-build: true
   deploy:
     needs: check
     runs-on: ubuntu-latest
@@ -47,23 +48,17 @@ jobs:
             echo "::error::Set JOBS_RESOURCE_GROUP to the resource group containing the jobs app."
             exit 1
           fi
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - name: Download checked build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: jobs/package-lock.json
-      - run: npm ci --prefix jobs
-      - run: npm run build:jobs
-      - name: Remove development dependencies
-        run: npm prune --omit=dev --prefix jobs
-      - uses: azure/login@v3
+          name: deployment-build
+      - uses: azure/login@935127ca5bb3c4b02c9c2c10060028383878f33f # v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Publish scheduled jobs
-        uses: Azure/functions-action@v1
+        uses: Azure/functions-action@c27ade7ab0db7a7005f1ee0c6aed9fae27ca4249 # v1
         with:
           app-name: ${{ vars.JOBS_FUNCTION_APP_NAME }}
           package: jobs

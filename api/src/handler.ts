@@ -130,7 +130,11 @@ export async function handler(
         displayName: identity.displayName,
         email: identity.email,
         pictureUrl: identity.pictureUrl
-      }, { source: identity.sessionId, key: householdSuccessor(request, config, identity.membershipId) });
+      }, {
+        source: identity.sessionId,
+        key: householdSuccessor(request, config, identity.membershipId),
+        expiresAt: identity.sessionExpiresAt
+      });
       return json({ ...result, userId: identity.userId, ...target, deviceKey }, 200, { "Set-Cookie": cookie });
     };
     if (["households/switch", "households/join", "households/create"].includes(path) && request.method === "POST") {

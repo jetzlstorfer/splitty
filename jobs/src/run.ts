@@ -35,7 +35,8 @@ export async function runCleanup(config: JobsConfig, log: Logger, now = Date.now
   const summary = await cleanupExpired(openTables(config.data), now);
   log.info(
     `Cleanup finished: ${summary.transactions} sign-in transactions, ${summary.bootstraps} device bootstraps, `
-    + `${summary.invitations} invitation rows, ${summary.rateLimits} rate limits, ${summary.failures} failed.`
+    + `${summary.sessions} sessions, ${summary.invitations} invitation rows, ${summary.rateLimits} rate limits, `
+    + `${summary.failures} failed.`
   );
   if (summary.failures) throw new Error(`Cleanup left ${summary.failures} rows for the next run.`);
 }

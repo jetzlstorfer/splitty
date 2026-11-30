@@ -7,6 +7,7 @@ import { getConfig } from "../../api/src/config";
 import { deleteAccount, deleteHousehold } from "../../api/src/households";
 import { createInvitation } from "../../api/src/invitations";
 import { consumeRateLimit } from "../../api/src/rateLimit";
+import { sessionMaxAgeMs } from "../../shared/session";
 import { backupTables } from "./backup";
 import { cleanupExpired } from "./cleanup";
 import { day, deleteUnchanged } from "./common";
@@ -195,6 +196,8 @@ describe.skipIf(!enabled)("scheduled jobs against Azurite", () => {
     await auth.createEntity({ partitionKey: "entra-transactions", rowKey: "t-live", expiresAt: now + 60_000 });
     await auth.createEntity({ partitionKey: "device-bootstrap", rowKey: "b-old", userId: "u", expiresAt: now - 1000 });
     await auth.createEntity({ partitionKey: "device-bootstrap", rowKey: "b-live", userId: "u", expiresAt: now + 60_000 });
+    await auth.createEntity({ partitionKey: "sessions", rowKey: "s-expired", expiresAt: now - 1000 });
+    await auth.createEntity({ partitionKey: "sessions", rowKey: "s-live", expiresAt: now + 60_000 });
 
     await createInvitation(auth, owner);
     const partition = `h-${householdId}`;
@@ -210,6 +213,7 @@ describe.skipIf(!enabled)("scheduled jobs against Azurite", () => {
 
     const summary = await cleanupExpired(tables, now);
     expect(summary).toMatchObject({ transactions: 1, bootstraps: 1, failures: 0 });
+    expect(summary.sessions).toBe(1);
     expect(summary.invitations).toBe(2);
     expect(summary.rateLimits).toBe(1);
 
@@ -217,11 +221,37 @@ describe.skipIf(!enabled)("scheduled jobs against Azurite", () => {
     expect(await exists(auth, "entra-transactions", "t-live")).toBe(true);
     expect(await exists(auth, "device-bootstrap", "b-old")).toBe(false);
     expect(await exists(auth, "device-bootstrap", "b-live")).toBe(true);
+    expect(await exists(auth, "sessions", "s-expired")).toBe(false);
+    expect(await exists(auth, "sessions", "s-live")).toBe(true);
     expect(await exists(auth, partition, "i-expired")).toBe(false);
     expect(await exists(auth, other, "invite-slot-b")).toBe(true);
     expect(await count(auth, `PartitionKey eq '${partition}' and RowKey ge 'i' and RowKey lt 'j'`)).toBe(2);
     // The recent counter and the invitation limiter created above are both inside the retention window.
     expect(await count(auth, "PartitionKey ge 'limit-' and PartitionKey lt 'limit.'")).toBe(2);
+  });
+
+  it("expires legacy sessions using their storage timestamp", async () => {
+    const legacyTables = { auth: open("LegacySessionAuth"), ledger: open("LegacySessionLedger") };
+    await Promise.all([legacyTables.auth.createTable(), legacyTables.ledger.createTable()]);
+    const householdId = `legacy-session-${randomUUID()}`;
+    const [context] = await seedHousehold(legacyTables, householdId, ["a"]);
+    let session: Record<string, unknown> | undefined;
+    for await (const entity of legacyTables.auth.listEntities<Record<string, unknown>>({
+      queryOptions: { filter: `PartitionKey eq 'sessions' and userId eq '${context.userId}'` }
+    })) {
+      session = entity;
+    }
+    expect(session).toBeDefined();
+    const etag = session!.etag as string;
+    const legacySession = { ...session };
+    delete legacySession.etag;
+    delete legacySession.timestamp;
+    delete legacySession.expiresAt;
+    await legacyTables.auth.updateEntity(legacySession, "Replace", { etag });
+
+    const now = Date.now() + sessionMaxAgeMs + 1;
+    expect(await cleanupExpired(legacyTables, now)).toMatchObject({ sessions: 1, failures: 0 });
+    expect(await exists(legacyTables.auth, "sessions", session!.rowKey as string)).toBe(false);
   });
 
   it("does not delete a row the API changed after it was listed", async () => {

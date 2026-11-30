@@ -28,19 +28,12 @@ jobs:
             echo "::error::Missing AZURE_STATIC_WEB_APPS_API_TOKEN. Add the Static Web App deployment token to the production environment secrets."
             exit 1
           fi
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: api/package-lock.json
       - name: Download checked builds
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: deployment-build
-      - run: npm ci --omit=dev --prefix api
       - name: Publish prebuilt frontend and managed Functions
-        uses: Azure/static-web-apps-deploy@v1
+        uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
           action: upload

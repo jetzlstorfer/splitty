@@ -18,7 +18,6 @@ export function extractPaddleReceipt(items: OcrResultItem[]): ReceiptDraft {
   }
   const lines = rows.map((row) => row.sort((a, b) => a.left - b.left));
   const text = lines.map((row) => row.map((box) => box.text).join(" ")).join("\n");
-  console.log("OCRRAW", JSON.stringify(boxes.map(({ text, confidence, left, centre, height }) => [text, Math.round(confidence), Math.round(left), Math.round(centre), Math.round(height)])));
   const confidence = boxes.length ? boxes.reduce((sum, box) => sum + box.confidence, 0) / boxes.length : 0;
   return extractReceipt(text, confidence, lines);
 }

@@ -119,6 +119,10 @@ describe("local receipt extraction", () => {
     expect(scan("SUBTOTALUSD24.90").amountCents).toBeUndefined();
   });
 
+  it("reads a zero inside a label word as a letter O, such as slashed-zero monospace type", () => {
+    expect(scan("MARKET\n19.10.2026\nT0TAL 24.90")).toMatchObject({ amountCents: 2490, currency: undefined });
+  });
+
   it("withholds all field suggestions when OCR confidence is low", () => {
     for (const confidence of [0, 69, Number.NaN]) {
       const draft = scan("HOFER\n19.10.2026\nSUMME EUR 24,90", confidence);

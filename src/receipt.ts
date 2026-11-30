@@ -17,6 +17,8 @@ const MIN_EDGE_WORD_CONFIDENCE = 40;
 const currencyCodes = "EUR|USD|GBP|CHF|CAD|AUD|NZD|JPY|CNY|RMB|PLN|CZK|HUF|DKK|SEK|NOK|RON|TRY|INR|RUB|UAH|BRL|MXN|ZAR";
 const currencyPattern = new RegExp(`\\b(${currencyCodes})\\b`, "gi");
 const joinedTotal = new RegExp(`\\b(summe|total|betrag)\\s*(${currencyCodes})?(?=\\s*[-+−(]?\\d)`, "gi");
+// Slashed-zero fonts make "TOTAL" read as "T0TAL": a zero inside an otherwise alphabetic word is an "O".
+const zeroForO = /\b(?=\p{L}*0)[\p{L}0]*\p{L}[\p{L}0]*\b/gu;
 const totalLabel = /\b(?:gesamt(?:betrag|summe)?|summe|endbetrag|rechnungsbetrag|betrag|total(?:\s+(?:amount|due))?|totale|importo|amount\s+due|zu\s+zahlen|zahlbetrag|brutto)\b/i;
 const nonTotalLabel = /\b(?:zwischensumme|sub\s*total|netto|net\s+total|mwst|ust|vat|tax|steuer|iva|imponibile|ersparnis|saved|savings|rabatt|nachlass|sconto|discount|gutschein\w*|rückgeld|rueckgeld|wechselgeld|change|resto|cash|contante|gegeben|tendered|trinkgeld|tip)\b/i;
 const paidLabel = /\b(?:bar|bargeld|cash|contante|contanti|gegeben|tendered)\b/i;
@@ -145,7 +147,7 @@ function receiptTotal(lines: ReadableLine[], euro: boolean): number | undefined 
 export function extractReceipt(text: string, confidence: number, ocrLines?: OcrLine[]): ReceiptDraft {
   // Detection can fuse "SUMMEEUR" or "TOTAL24.90" into one box. Keep the original text for review.
   const all = readableLines(text, confidence, ocrLines).map((line) => ({
-    ...line, text: line.text.replace(joinedTotal, "$1 $2 ")
+    ...line, text: line.text.replace(zeroForO, (word) => word.replaceAll("0", "O")).replace(joinedTotal, "$1 $2 ")
   }));
   const reliable = all.filter((line) => line.reliable).map((line) => line.text);
   const currency = receiptCurrency(reliable);

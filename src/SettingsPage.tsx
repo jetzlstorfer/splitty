@@ -49,7 +49,7 @@ function AccountDetails({ sync: { identity, online, busy }, account }: { sync: A
       </div>
       <p className="settings-note">{t("Signing out does not erase this device's offline history. Use a trusted device.")}</p>
       {account.providerAccount && <div className="button-row">
-        <button className="secondary danger-button" disabled={!online || account.signOutBusy} onClick={() => void account.runHouseholdAction(
+        <button className="secondary danger-button" disabled={!online || busy || account.householdsBusy || account.signOutBusy} onClick={() => void account.runHouseholdAction(
           "account/delete", "Delete your account", "Delete your account? Your sessions will be revoked immediately and deletion will be scheduled."
         )}>{t("Delete your account")}</button>
       </div>}
@@ -132,13 +132,13 @@ export default function SettingsPage({
       {providerAccount && <div className="household-access">
         <h3>{t("Leave or remove")}</h3>
         <div className="button-row">
-          {otherJoined && <button className="secondary danger-button" disabled={!online || signOutBusy} onClick={() => void runHouseholdAction(
+          {otherJoined && <button className="secondary danger-button" disabled={!online || busy || householdsBusy || signOutBusy} onClick={() => void runHouseholdAction(
             "household/remove-member", "Remove the other member", "Remove the other member? They will lose server access, but data already on their devices will remain."
           )}>{t("Remove the other member")}</button>}
-          <button className="secondary danger-button" disabled={!online || signOutBusy} onClick={() => void runHouseholdAction(
+          <button className="secondary danger-button" disabled={!online || busy || householdsBusy || signOutBusy} onClick={() => void runHouseholdAction(
             "household/leave", "Leave this household", "Leave this household? Its ledger will remain available to the other member."
           )}>{t("Leave this household")}</button>
-          <button className="secondary danger-button" disabled={!online || signOutBusy} onClick={() => void runHouseholdAction(
+          <button className="secondary danger-button" disabled={!online || busy || householdsBusy || signOutBusy} onClick={() => void runHouseholdAction(
             "household/delete", "Delete this household", "Delete this household? It will be inaccessible and recoverable for 30 days."
           )}>{t("Delete this household")}</button>
         </div>

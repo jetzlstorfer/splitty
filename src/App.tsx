@@ -9,6 +9,7 @@ import { isAccountDatabase, isActiveDatabase, queueEntries, queueTodos } from ".
 import { downloadBackup, missingBackupRecords, readBackup, restoreBackup } from "./backup";
 import { LanguageContext, useLocale } from "./i18n";
 import { categoryLabels, expenseCategory, normalizeText } from "./categories";
+import AnimatedMoney from "./AnimatedMoney";
 import ExpenseIcon from "./ExpenseIcon";
 import ExpenseForm from "./ExpenseForm";
 import ImportForm from "./ImportForm";
@@ -270,7 +271,7 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
                 </span>
                 <p>{t("You are all settled up")}</p>
               </div> : <p>{balance < 0 && other === t("Your spouse") ? t("You owe your spouse") : t(balance > 0 ? "{name} owes you" : "You owe {name}", { name: other })}</p>}
-              <div className={`balance-amount ${balance < 0 ? "owed" : balance === 0 ? "settled" : ""}`}>{money(Math.abs(balance))}</div>
+              <div className={`balance-amount ${balance < 0 ? "owed" : balance === 0 ? "settled" : ""}`}><AnimatedMoney cents={Math.abs(balance)} /></div>
               {balance === 0 && !!active.length && <small className="settled-note">{t("All square. Nicely done.")}</small>}
             </div>
             {!!active.length && <button className="settle-button" onClick={() => setForm("settlement")}>{t("Settle up")}</button>}

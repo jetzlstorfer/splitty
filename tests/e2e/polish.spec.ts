@@ -51,6 +51,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.clock.install();
     await page.clock.pauseAt(new Date(Date.now() + 1000));
     const motion = reducedMotion === "no-preference";
+    const balance = page.locator(".balance-amount");
+    const rolling = balance.locator('[aria-hidden="true"]');
     const feedback = page.locator(".save-feedback");
     const mark = page.locator(".settled-mark");
     const icon = page.locator(".topbar .brand-mark");
@@ -87,10 +89,21 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await expect(feedback.locator("..")).toHaveAttribute("aria-live", "polite");
     await expect(feedback).toHaveCSS("animation-name", motion ? "fade-in" : "none");
     await expect(page.locator(".saved-row-glow")).toHaveCSS("animation-name", motion ? "saved-row-in" : "none");
-    await expect(page.locator(".balance-amount")).toContainText("6.00");
+    if (motion) {
+      await expect(rolling).toHaveText("€0.00");
+      await page.clock.runFor(96);
+      const rising = Number((await rolling.innerText()).replace("€", ""));
+      expect(rising).toBeGreaterThan(0);
+      expect(rising).toBeLessThan(6);
+      await expect(balance).toMatchAriaSnapshot(`- text: €6.00`);
+    } else {
+      await expect(balance).toHaveText("€6.00");
+      await expect(rolling).toHaveCount(0);
+    }
     await expect(page.getByRole("button", { name: "Add expense", exact: true })).toBeFocused();
     await expectPulse();
-    await page.clock.fastForward(4499);
+    await page.clock.fastForward(motion ? 4499 - 96 : 4499);
+    await expect(balance).toHaveText("€6.00");
     await expect(feedback).toHaveCount(1);
     await page.clock.fastForward(1);
     await expect(feedback).toHaveCount(0);
@@ -104,13 +117,28 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await expect(feedback).toHaveText("Expense saved on this device");
     await expectNoPulse();
     await pay(page, "2");
-    await expect(page.locator(".balance-amount")).toContainText("4.00");
+    let interrupted = "";
+    if (motion) {
+      await expect(balance).toMatchAriaSnapshot(`- text: €4.00`);
+      await page.clock.runFor(160);
+      interrupted = await rolling.innerText();
+      const falling = Number(interrupted.replace("€", ""));
+      expect(falling).toBeGreaterThan(4);
+      expect(falling).toBeLessThan(6);
+    } else {
+      await expect(balance).toHaveText("€4.00");
+    }
     await expect(mark).toHaveCount(0);
     await expect(feedback).toHaveText("Payment saved on this device");
     await expectNoPulse();
 
     await pay(page, "4");
-    await expect(page.locator(".balance-amount")).toContainText("0.00");
+    if (motion) {
+      await expect(balance).toMatchAriaSnapshot(`- text: €0.00`);
+      await expect(rolling).toHaveText(interrupted);
+      await page.clock.runFor(600);
+    }
+    await expect(balance).toHaveText("€0.00");
     await expect(mark).toHaveClass(/celebrate/);
     await expect(mark).toHaveCSS("animation-name", motion ? "settled-pop" : "none");
     await expect(page.locator(".settled-sparkles")).toHaveCSS("animation-name", motion ? "settled-sparkle" : "none");

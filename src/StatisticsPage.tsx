@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Receipt } from "lucide-react";
 import type { Entry } from "../shared/model";
 import type { Preferences } from "./db";
+import AnimatedMoney from "./AnimatedMoney";
 import { categoryLabels, expenseCategory } from "./categories";
 import ExpenseIcon from "./ExpenseIcon";
 import { useLocale } from "./i18n";
@@ -49,7 +50,7 @@ export default function StatisticsPage({ entries, preferences }: { entries: Entr
 
     <section className="statistics-hero" aria-label={t("Spending overview")}>
       <p>{t("Spent together")}</p>
-      <strong className="statistics-total">{money(stats.total)}</strong>
+      <strong className="statistics-total"><AnimatedMoney cents={stats.total} /></strong>
       {!!stats.count && <small>{stats.count === 1 ? t("1 expense") : t("{count} expenses · Ø {amount} per expense", { count: number(stats.count), amount: money(stats.average) })}</small>}
     </section>
 

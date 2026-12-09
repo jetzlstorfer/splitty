@@ -15,7 +15,7 @@ The screenshots below show the expenses and to-do screens with synthetic sample 
 ## At a glance
 
 - Add expenses locally, split equally or enter exact and percentage shares.
-- Track settlements, balances, and searchable history.
+- Track settlements, balances, and searchable history. The household balance and spending total count up or down when they change, or update instantly with reduced motion enabled.
 - Share expenses and household to-dos across two devices. Sign in with email, Google, or Microsoft to create a household or accept an invitation; see [Registration](#registration).
 - [Switch between households](#several-households) with one account. Each household keeps its own two-person ledger.
 - Install the PWA from the app on supported Android browsers; on iPhone, use **Install** for the browser's Add to Home Screen steps. The button disappears after installation. The app works offline; queued changes sync when a device reconnects.

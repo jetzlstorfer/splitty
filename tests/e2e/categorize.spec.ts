@@ -100,6 +100,36 @@ test("sorts unassigned expenses largest first with suggestions, similar matches 
   await page.screenshot({ path: info.outputPath("sort-done.png"), fullPage: true });
 });
 
+test("hides the Expenses prompt for 30 days but keeps it in Statistics", async ({ page }) => {
+  await page.goto("/");
+  await useEnglish(page);
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await addExpense(page, "Zork", "50");
+  const prompt = page.locator(".sort-prompt");
+  await expect(prompt).toContainText("1 expense needs a category");
+
+  await prompt.getByRole("button", { name: "Hide for 30 days", exact: true }).click();
+  await expect(prompt).toHaveCount(0);
+  await nav.getByRole("button", { name: "Statistics", exact: true }).click();
+  await expect(prompt).toContainText("1 expense needs a category");
+  await expect(prompt.getByRole("button", { name: "Hide for 30 days" })).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Expenses", level: 1 })).toBeVisible();
+  await expect(prompt).toHaveCount(0);
+  await nav.getByRole("button", { name: "Statistics", exact: true }).click();
+  await expect(prompt).toHaveCount(1);
+  await nav.getByRole("button", { name: "Expenses", exact: true }).click();
+  await expect(prompt).toHaveCount(0);
+  const until = await page.evaluate(() => Number(Object.entries(localStorage).find(([key]) => key.startsWith("splitty-sort-expenses-dismissed:"))?.[1]));
+  expect(until - Date.now()).toBeGreaterThan(29.9 * 86_400_000);
+  expect(until - Date.now()).toBeLessThanOrEqual(30 * 86_400_000);
+
+  await page.clock.setFixedTime(new Date(Date.now() + 31 * 86_400_000));
+  await page.reload();
+  await expect(prompt.getByRole("button", { name: "Hide for 30 days", exact: true })).toBeVisible();
+});
+
 test("lays out the sorting screen on narrow phones and keeps targets tappable", async ({ page }, info) => {
   await page.goto("/");
   await useEnglish(page);

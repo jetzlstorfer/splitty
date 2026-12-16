@@ -487,12 +487,14 @@ html[data-input-mode="pointer"] input.settings-name:read-only:focus-visible { ou
 [data-category="home"], [data-category="utilities"], [data-category="fuel"], [data-category="cleaning"] { --category-bg: var(--cp-category-gold-bg); --category-ink: var(--cp-category-gold-ink); }
 [data-category="payment"], [data-category="insurance"] { --category-bg: var(--cp-accent-soft); --category-ink: var(--cp-accent-text); }
 .entry-icon[data-category], .statistics-category-icon[data-category], .sort-category-icon[data-category] { background: var(--category-bg); color: var(--category-ink); }
-.sort-prompt { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; margin: 16px 0 4px; padding: 14px 16px; border: 1px solid var(--cp-highlight); border-radius: 18px; background: linear-gradient(135deg, var(--cp-accent-soft), var(--cp-surface)); }
+.sort-prompt { display: flex; align-items: flex-start; gap: 12px; margin: 16px 0 4px; padding: 14px 16px; border: 1px solid var(--cp-highlight); border-radius: 18px; background: linear-gradient(135deg, var(--cp-accent-soft), var(--cp-surface)); }
 .statistics-card .sort-prompt { margin-top: 12px; }
 .sort-prompt-icon { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--cp-surface); color: var(--cp-accent-text); }
-.sort-prompt-text { flex: 1 1 160px; min-width: 0; }
+.sort-prompt-text { flex: 1; min-width: 0; }
 .sort-prompt-text strong { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .sort-prompt-text small { display: block; margin-top: 2px; font-size: 12px; color: var(--cp-text-muted); }
+.sort-prompt-text .pill-button { margin-top: 10px; }
+.sort-prompt-dismiss { margin: -8px -10px -8px 0; }
 .sort-progress { display: block; width: 100%; height: 6px; margin-bottom: 14px; border: 0; border-radius: 3px; background: var(--cp-surface-soft); color: var(--cp-accent); overflow: hidden; }
 .sort-progress::-webkit-progress-bar { background: var(--cp-surface-soft); }
 .sort-progress::-webkit-progress-value { background: var(--cp-accent); border-radius: 3px; }

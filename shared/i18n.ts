@@ -540,6 +540,7 @@ export const german = {
   "The request timed out. Your changes remain on this device.": "Die Anfrage hat zu lange gedauert. Deine Änderungen bleiben auf diesem Gerät.",
   "An unexpected error occurred. Your saved entries remain on this device.": "Ein unerwarteter Fehler ist aufgetreten. Deine gespeicherten Einträge bleiben auf diesem Gerät.",
   "Sort expenses": "Ausgaben sortieren",
+  "Hide for 30 days": "30 Tage ausblenden",
   "Back to expenses": "Zurück zu den Ausgaben",
   "{count} left · {amount} in total": "{count} übrig · {amount} insgesamt",
   "1 expense needs a category": "1 Ausgabe braucht eine Kategorie",

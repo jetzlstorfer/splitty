@@ -168,6 +168,7 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
   const localRecords = useLocalRecords(ledger?.database, sync.identity, `${ledger?.entries.length}:${ledger?.todos.length}`);
   const [setupDismissed, dismissSetup] = useDismissal("setup", accountScope);
   const [localRecordsDismissed, dismissLocalRecords] = useDismissal("local-records", accountScope);
+  const [sortDismissed, snoozeSort] = useDismissal("sort-expenses", ledger?.database.name, 30);
 
   if (!ledger) return <main className="loading"><img src="/icon.svg" width="64" height="64" alt="" /><h1>Splitty</h1><p>{t("Opening your shared ledger…")}</p>{error && <p className="error" role="alert">{message(error)}</p>}</main>;
 
@@ -290,7 +291,7 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
           {localRecords && !localRecordsDismissed && <LocalRecordsNotice compact entries={localRecords.entries.length}
             todos={localRecords.todos.length} matchesMember={localRecordsMatch}
             onReview={() => openSettings("device")} onDismiss={dismissLocalRecords} />}
-          {!!uncategorized.length && <SortPrompt count={uncategorized.length} total={uncategorizedTotal} onSort={() => navigate("categorize")} />}
+          {!!uncategorized.length && !sortDismissed && <SortPrompt count={uncategorized.length} total={uncategorizedTotal} onSort={() => navigate("categorize")} onDismiss={snoozeSort} />}
         </> : <>
           <header className="page-heading">
             <div><h1>{t("Search")}</h1><p>{shown.length === 1 ? t("1 entry") : t("{count} entries", { count: number(shown.length) })}</p></div>

@@ -1,17 +1,18 @@
 import { useState } from "react";
 import { Check, ChevronRight, Receipt, Smartphone, UsersRound, X } from "lucide-react";
 import { useLocale } from "./i18n";
+import { dismissalValue, isDismissed } from "./dismissal";
 import type { AccountController } from "./useAccount";
 
-/** Remembers on this device that a prompt was dismissed for one account database. */
-export function useDismissal(kind: string, scope: string | undefined): [boolean, () => void] {
+/** Remembers on this device that a prompt was dismissed for one account database, for good or for `snoozeDays`. */
+export function useDismissal(kind: string, scope: string | undefined, snoozeDays?: number): [boolean, () => void] {
   const key = scope ? `splitty-${kind}-dismissed:${scope}` : "";
   const [dismissed, setDismissed] = useState<string[]>([]);
   let stored = false;
-  try { stored = !!key && localStorage.getItem(key) === "1"; } catch { /* Treat unreadable storage as not dismissed. */ }
+  try { stored = !!key && isDismissed(localStorage.getItem(key)); } catch { /* Treat unreadable storage as not dismissed. */ }
   const dismiss = () => {
     if (!key) return;
-    try { localStorage.setItem(key, "1"); } catch { /* Still hide it for this session. */ }
+    try { localStorage.setItem(key, dismissalValue(snoozeDays)); } catch { /* Still hide it for this session. */ }
     setDismissed((current) => [...current, key]);
   };
   return [!!key && (stored || dismissed.includes(key)), dismiss];

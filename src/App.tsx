@@ -10,12 +10,14 @@ import { downloadBackup, missingBackupRecords, readBackup, restoreBackup } from 
 import { LanguageContext, useLocale } from "./i18n";
 import { categoryLabels, expenseCategory, normalizeText } from "./categories";
 import AnimatedMoney from "./AnimatedMoney";
+import CategorizePage from "./CategorizePage";
 import ExpenseIcon from "./ExpenseIcon";
 import ExpenseForm from "./ExpenseForm";
 import ImportForm from "./ImportForm";
 import { LegalLinks } from "./LegalPage";
 import { ExpenseWelcome, HouseholdSetup, InvitationLanding, JoinInvitation, LocalRecordsNotice, recordCounts, useDismissal, type SharingAvailability } from "./Onboarding";
 import SettingsPage, { type SettingsSection } from "./SettingsPage";
+import SortPrompt from "./SortPrompt";
 import SwipeableRow from "./SwipeableRow";
 import { SyncPanel, SyncPopover } from "./SyncPopover";
 import TodoForm from "./TodoForm";
@@ -28,6 +30,7 @@ import { useInstall } from "./useInstall";
 import { useLedger, type Snapshot } from "./useLedger";
 import { ownsDatabase, useLocalRecords } from "./useLocalRecords";
 import { useSync } from "./useSync";
+import { uncategorizedQueue } from "./uncategorized";
 
 const loadStatistics = () => import("./StatisticsPage");
 const Statistics = lazy(loadStatistics);
@@ -48,7 +51,7 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
   const sync = useSync(ledger?.pending);
   const account = useAccount(sync);
   const syncPopoverId = useId();
-  const [tab, setTab] = useState<"expenses" | "todos" | "search" | "statistics" | "settings">("expenses");
+  const [tab, setTab] = useState<"expenses" | "categorize" | "todos" | "search" | "statistics" | "settings">("expenses");
   const [settingsFocus, setSettingsFocus] = useState<SettingsSection | null>(null);
   const [form, setForm] = useState<"expense" | "settlement" | Entry | null>(null);
   const [todoForm, setTodoForm] = useState<"new" | Todo | null>(null);
@@ -157,6 +160,8 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
     ? searchIndex.filter(({ text }) => !query || text.includes(query)).map(({ entry }) => entry)
     : sortedActive, [query, searchIndex, sortedActive, tab]);
   const conflictIds = useMemo(() => new Set(ledger?.conflicts.map((conflict) => conflict.entryId) ?? []), [ledger?.conflicts]);
+  const uncategorized = useMemo(() => uncategorizedQueue(active, conflictIds), [active, conflictIds]);
+  const uncategorizedTotal = useMemo(() => uncategorized.reduce((sum, entry) => sum + entry.amountCents, 0), [uncategorized]);
   const todos = useMemo(() => householdTodos(active, ledger?.todos ?? []), [active, ledger?.todos]);
   const openTodos = useMemo(() => todos.filter((todo) => !todo.done).length, [todos]);
   const accountScope = ledger && isAccountDatabase(ledger.database) ? ledger.database.name : undefined;
@@ -257,7 +262,10 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
         }}
         onError={(e) => setError(e instanceof Error ? e.message : "Could not save this to-do.")}
         toggleManual={(todo, done) => void queueTodos([{ ...todo, done }], ledger.database).then(saved).catch((e: Error) => setError(e.message))}
-        toggle={(entry, submitted) => void markSubmitted(entry, submitted).then(saved).catch((e: Error) => setError(e.message))} /> : tab === "statistics" ? <Suspense fallback={<p className="loading">{t("Loading…")}</p>}><Statistics entries={ledger.entries} preferences={p} /></Suspense> : tab !== "settings" ? <>
+        toggle={(entry, submitted) => void markSubmitted(entry, submitted).then(saved).catch((e: Error) => setError(e.message))} /> : tab === "categorize" ? <CategorizePage database={ledger.database} entries={active} queue={uncategorized}
+        preferences={p} saved={saved} edit={setForm} back={() => navigate("expenses")}
+        onError={(e) => setError(e instanceof Error ? e.message : "Could not save this expense.")} /> : tab === "statistics" ? <Suspense fallback={<p className="loading">{t("Loading…")}</p>}><Statistics entries={ledger.entries} preferences={p}
+          uncategorized={{ count: uncategorized.length, total: uncategorizedTotal }} onSort={() => navigate("categorize")} /></Suspense> : tab !== "settings" ? <>
         {tab === "expenses" ? <>
           <header className="page-heading">
             <div><h1>{t("Expenses")}</h1><p className="household-members">{p.nameA} & {p.nameB}</p></div>
@@ -282,6 +290,7 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
           {localRecords && !localRecordsDismissed && <LocalRecordsNotice compact entries={localRecords.entries.length}
             todos={localRecords.todos.length} matchesMember={localRecordsMatch}
             onReview={() => openSettings("device")} onDismiss={dismissLocalRecords} />}
+          {!!uncategorized.length && <SortPrompt count={uncategorized.length} total={uncategorizedTotal} onSort={() => navigate("categorize")} />}
         </> : <>
           <header className="page-heading">
             <div><h1>{t("Search")}</h1><p>{shown.length === 1 ? t("1 entry") : t("{count} entries", { count: number(shown.length) })}</p></div>
@@ -338,7 +347,7 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
       </button>
     </div>}
     <nav className="bottom-nav" aria-label={t("Main navigation")}>
-      <button className={tab === "expenses" ? "active" : ""} aria-current={tab === "expenses" ? "page" : undefined} onClick={() => navigate("expenses")}><Receipt size={22} /><span>{t("Expenses")}</span></button>
+      <button className={tab === "expenses" || tab === "categorize" ? "active" : ""} aria-current={tab === "expenses" || tab === "categorize" ? "page" : undefined} onClick={() => navigate("expenses")}><Receipt size={22} /><span>{t("Expenses")}</span></button>
       <button className={tab === "todos" ? "active" : ""} aria-current={tab === "todos" ? "page" : undefined} onClick={() => navigate("todos")}><ClipboardCheck size={22} /><span>{t("To-dos")}{!!openTodos && <span className="nav-badge" aria-hidden="true">{number(openTodos)}</span>}</span></button>
       <button className={tab === "search" ? "active" : ""} aria-current={tab === "search" ? "page" : undefined} onClick={() => navigate("search")}><Search size={22} /><span>{t("Search")}</span></button>
       <button className={tab === "statistics" ? "active" : ""} aria-current={tab === "statistics" ? "page" : undefined} onClick={() => navigate("statistics")}><BarChart3 size={22} /><span>{t("Statistics")}</span></button>

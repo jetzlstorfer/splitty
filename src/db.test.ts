@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { VersionedRecord } from "../shared/model";
 import { example, exampleTodo } from "../tests/fixtures";
-import { accountDatabaseFor, activateAccountDatabase, activateAnonymousDatabase, anonymousRecords, assertLegacyMigrationTarget, clearAccountDatabase, db, importLegacyDatabase, SplittyDatabase, applyPage, applyResults, applyStorePage, expenseStore, getPreferences, queueEntries, queueTodos, resolveConflict, setDeviceKey, todoStore, updatePreferences, type SyncStore } from "./db";
+import { accountDatabaseFor, activateAccountDatabase, activateAnonymousDatabase, anonymousRecords, assertLegacyMigrationTarget, clearAccountDatabase, db, importLegacyDatabase, SplittyDatabase, applyPage, applyResults, applyStorePage, expenseStore, getPreferences, queueCategoryChanges, queueEntries, queueTodos, resolveConflict, setDeviceKey, todoStore, updatePreferences, type SyncStore } from "./db";
 
 let database: SplittyDatabase;
 beforeEach(() => { database = new SplittyDatabase(crypto.randomUUID()); });
@@ -169,6 +169,37 @@ describe("offline ledger", () => {
     await applyResults([{ id: original.id, status: "ok", entry: original.entry }], database);
     expect((await database.entries.get("test-entry"))?.description).toBe("Changed");
     expect(await database.outbox.count()).toBe(1);
+  });
+  it("changes only the category against the latest revision and returns the replaced values for undo", async () => {
+    const imported = example({ id: "imp", kind: "imported", paidBy: null, shareA: null, importKey: "imp-1", balanceA: -250, category: "Allgemein" });
+    await queueEntries([example({ description: "Mystery" }), imported], database);
+    const before = (await database.entries.get("test-entry"))!;
+    const undo = await queueCategoryChanges([
+      { id: "test-entry", category: "pets", categoryMode: "manual" }, { id: "imp", category: "pets", categoryMode: "manual" },
+      { id: "missing", category: "pets", categoryMode: "manual" }
+    ], database);
+    expect(undo).toEqual([{ id: "test-entry", category: "General" }, { id: "imp", category: "Allgemein" }]);
+    expect(await database.entries.get("test-entry")).toMatchObject({
+      category: "pets", categoryMode: "manual", revision: 2, description: "Mystery",
+      amountCents: before.amountCents, shareA: before.shareA, balanceA: before.balanceA, paidBy: before.paidBy
+    });
+    expect(await database.entries.get("imp")).toMatchObject({ category: "pets", categoryMode: "manual", revision: 2, balanceA: -250, paidBy: null, shareA: null });
+    expect(await database.outbox.count()).toBe(4);
+    await queueCategoryChanges(undo, database);
+    const restored = await database.entries.get("test-entry");
+    expect(restored).toMatchObject({ category: "General", revision: 3 });
+    expect(restored).not.toHaveProperty("categoryMode");
+  });
+  it("skips deleted expenses and rolls back a category batch that hits a sync conflict", async () => {
+    await queueEntries([example({ id: "gone", deleted: true }), example({ id: "first" }), example({ id: "conflicted" })], database);
+    await database.conflicts.put({ entryId: "conflicted", remote: null });
+    expect(await queueCategoryChanges([{ id: "gone", category: "pets", categoryMode: "manual" }], database)).toEqual([]);
+    const outbox = await database.outbox.count();
+    await expect(queueCategoryChanges([
+      { id: "first", category: "pets", categoryMode: "manual" }, { id: "conflicted", category: "pets", categoryMode: "manual" }
+    ], database)).rejects.toThrow("Resolve this expense's sync conflict");
+    expect(await database.entries.get("first")).toMatchObject({ category: "General", revision: 1 });
+    expect(await database.outbox.count()).toBe(outbox);
   });
   it("keeps unsynced edits when receiving remote data", async () => {
     await queueEntries([example({ description: "Local edit" })], database);

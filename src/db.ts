@@ -350,6 +350,26 @@ export async function queueEntries(entries: Entry[], database = db): Promise<voi
   });
 }
 
+export interface CategoryChange { id: string; category: string; categoryMode?: "auto" | "manual" }
+
+/**
+ * Changes only the category of live, non-settlement expenses against each record's latest revision,
+ * so rapid triage never needs a reopened form. Returns the replaced values for undo.
+ */
+export async function queueCategoryChanges(changes: CategoryChange[], database = db): Promise<CategoryChange[]> {
+  return database.transaction("rw", database.entries, database.outbox, database.conflicts, async () => {
+    const previous: CategoryChange[] = [];
+    for (const change of changes) {
+      const current = await database.entries.get(change.id);
+      if (!current || current.deleted || current.kind === "settlement") continue;
+      const { categoryMode, ...rest } = current;
+      previous.push({ id: current.id, category: current.category, ...(categoryMode ? { categoryMode } : {}) });
+      await queueEntries([{ ...rest, category: change.category, ...(change.categoryMode ? { categoryMode: change.categoryMode } : {}) }], database);
+    }
+    return previous;
+  });
+}
+
 export async function queueTodos(todos: Todo[], database = db): Promise<void> {
   await database.transaction("rw", database.todos, database.todoOutbox, database.todoConflicts, async () => {
     for (const input of todos) {

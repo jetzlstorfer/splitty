@@ -538,7 +538,29 @@ export const german = {
   "Offline setup failed. Reload the app while online and try again.": "Die Offline-Einrichtung ist fehlgeschlagen. Lade die App mit Internetverbindung neu und versuche es noch einmal.",
   "Network request failed. Your changes remain on this device.": "Die Netzwerkanfrage ist fehlgeschlagen. Deine Änderungen bleiben auf diesem Gerät.",
   "The request timed out. Your changes remain on this device.": "Die Anfrage hat zu lange gedauert. Deine Änderungen bleiben auf diesem Gerät.",
-  "An unexpected error occurred. Your saved entries remain on this device.": "Ein unerwarteter Fehler ist aufgetreten. Deine gespeicherten Einträge bleiben auf diesem Gerät."
+  "An unexpected error occurred. Your saved entries remain on this device.": "Ein unerwarteter Fehler ist aufgetreten. Deine gespeicherten Einträge bleiben auf diesem Gerät.",
+  "Sort expenses": "Ausgaben sortieren",
+  "Back to expenses": "Zurück zu den Ausgaben",
+  "{count} left · {amount} in total": "{count} übrig · {amount} insgesamt",
+  "1 expense needs a category": "1 Ausgabe braucht eine Kategorie",
+  "{count} expenses need a category": "{count} Ausgaben brauchen eine Kategorie",
+  "Largest first · {amount} in total": "Größte zuerst · {amount} insgesamt",
+  "{done} of {total} sorted": "{done} von {total} sortiert",
+  "Expense to sort": "Ausgabe zum Sortieren",
+  "Suggested for this description": "Vorgeschlagen für diese Beschreibung",
+  "Choose a category": "Kategorie wählen",
+  "Also assign 1 similar expense ({amount})": "Auch 1 ähnliche Ausgabe zuordnen ({amount})",
+  "Also assign {count} similar expenses ({amount})": "Auch {count} ähnliche Ausgaben zuordnen ({amount})",
+  "Keep as General": "Als Allgemein belassen",
+  "Skip": "Überspringen",
+  "Up next": "Als Nächstes",
+  "{count} more": "{count} weitere",
+  "Assigned {description} to {category}": "{description} wurde {category} zugeordnet",
+  "Assigned {count} expenses to {category}": "{count} Ausgaben wurden {category} zugeordnet",
+  "Undo": "Rückgängig",
+  "Change undone": "Änderung rückgängig gemacht",
+  "Everything has a category": "Alles hat eine Kategorie",
+  "Nothing left to sort. New expenses without a category will show up here.": "Nichts mehr zu sortieren. Neue Ausgaben ohne Kategorie erscheinen hier."
 } as const;
 
 export type MessageKey = keyof typeof german;

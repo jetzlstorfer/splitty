@@ -7,7 +7,7 @@ async function expectTheme(page: Page, theme: "light" | "dark") {
   await expect(page.locator("body")).toHaveCSS("background-color", theme === "dark" ? "rgb(20, 27, 25)" : "rgb(242, 244, 243)");
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", theme === "dark" ? "#1c2524" : "#ffffff");
   await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute("content", "yes");
-  await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute("content", theme === "dark" ? "black-translucent" : "default");
+  await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute("content", "black-translucent");
 }
 
 for (const initial of ["light", "dark"] as const) {

@@ -299,7 +299,7 @@ test("header and footer fade into safe areas and retain themed blur while scroll
           expect(bar.blur).toContain("blur(16px)");
           expect(bar.background).toMatch(/(?:0?\.35|35%)/);
         }
-        expect(layout[0].fade).toBe(`linear-gradient(${surface} 0px, rgba(0, 0, 0, 0))`);
+        expect(layout[0].fade).toBe(`linear-gradient(${surface}, rgba(0, 0, 0, 0))`);
         expect(layout[1].fade).toBe(`linear-gradient(to top, ${surface} 0px, rgba(0, 0, 0, 0))`);
         if (position > 0) expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
       }
@@ -309,6 +309,9 @@ test("header and footer fade into safe areas and retain themed blur while scroll
       expect(rowBottom).toBeLessThanOrEqual(actionTop);
       await lastRow.click();
       await expect(page.getByRole("dialog")).toBeVisible();
+      const sheetHead = page.getByRole("dialog").locator(".sheet-head");
+      await expect(sheetHead).toHaveCSS("backdrop-filter", /blur\(16px\)/);
+      await expect(sheetHead).toHaveCSS("background-image", `linear-gradient(${surface}, rgba(0, 0, 0, 0))`);
       await page.getByRole("button", { name: "Speichern", exact: true }).click();
       await expect(page.getByRole("dialog")).not.toBeVisible();
     }

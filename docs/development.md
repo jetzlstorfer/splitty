@@ -11,7 +11,7 @@ npm ci --prefix jobs
 ```
 
 The `jobs` install is needed for the scheduled jobs' build and tests, not for running the app.
-The lockfiles pin package versions and integrity hashes but omit registry tarball URLs, so npm uses the registry configured for the environment. If the approved Microsoft proxy is required, use `npm run setup:approved`; this selects `https://packagefeedproxy.microsoft.io/npm/` for that command without changing saved npm settings or lockfiles. `npm run setup:dependencies` uses the current npm registry.
+The lockfiles pin package versions and integrity hashes but omit registry tarball URLs, so npm uses the registry configured for the environment. If the approved Microsoft proxy is required locally, use `npm run setup:approved`; this selects `https://packagefeedproxy.microsoft.io/npm/` for that command without changing saved npm settings or lockfiles. `npm run setup:dependencies` uses the current npm registry. GitHub Actions uses the official npm registry for dependency installation, including deployment builds.
 
 ## Local app and sync
 

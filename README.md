@@ -30,7 +30,7 @@ Open to-dos and insurance reminders are initially shown newest first, using the 
 
 Dropdowns, date selection, confirmations, and validation messages use Splitty's theme in both light and dark mode. Dates can also be typed as `YYYY-MM-DD`. The device keyboard, file picker, and permission prompts remain system-provided.
 
-On iPhone, the installed app draws its themed surface behind the notch with a transparent status bar in both light and dark mode; status-bar icons follow the device theme. Content scrolls up through the status bar area under the same frosted, fading header instead of being cut off at a solid bar. After updating or changing the device theme, fully close and reopen the Home Screen app so iOS picks up the status-bar settings.
+On iPhone, the Home Screen app starts with its controls below the notch. The header scrolls away with the page so content can pass behind the transparent status bar in both themes. Scroll back to the top to reach the sync button. The header stays pinned while the sync menu is open. After updating, fully close and reopen the Home Screen app so iOS picks up the change.
 
 Android keeps the system status bar outside the page for installed web apps and Chrome, so the page cannot draw behind it. The app instead sets the status bar to the app surface color and fades scrolled content out under the header so the two blend seamlessly.
 

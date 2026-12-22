@@ -7,6 +7,9 @@ import LegalPage from "./LegalPage";
 import "./styles.css";
 
 const App = React.lazy(() => import("./App"));
+if ("standalone" in navigator && navigator.standalone === true) {
+  document.documentElement.dataset.iosStandalone = "true";
+}
 const path = window.location.pathname.replace(/\/+$/, "");
 const legalPage = path === "/privacy" ? "privacy" : path === "/terms" ? "terms" : undefined;
 const language = new URLSearchParams(window.location.search).get("lang") === "en" ? "en" : "de";

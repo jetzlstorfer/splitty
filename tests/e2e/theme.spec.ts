@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "./fixtures";
+import { closeSync, expectSyncBackdrop, openSync } from "./helpers";
 
 async function expectTheme(page: Page, theme: "light" | "dark") {
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
@@ -8,7 +9,47 @@ async function expectTheme(page: Page, theme: "light" | "dark") {
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", theme === "dark" ? "#1c2524" : "#ffffff");
   await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute("content", "yes");
   await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute("content", "black-translucent");
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /viewport-fit=cover/);
 }
+
+test("iOS Home Screen content scrolls through the notch while the open sync menu stays anchored", async ({ page, browserName }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "standalone", { configurable: true, value: true });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Einstellungen", exact: true }).click();
+  const header = page.locator(".topbar");
+  const cdp = browserName === "chromium" ? await page.context().newCDPSession(page) : undefined;
+  // WebKit has no safe-area override. Exercise the same padding-only resize.
+  const setInset = async (top: number) => {
+    if (cdp) await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top } });
+    else await header.evaluate((element, top) => { element.style.paddingTop = `${top}px`; }, top);
+    await expect(header).toHaveCSS("padding-top", `${top}px`);
+  };
+  await setInset(59);
+  expect(await page.locator(".sync-pill").evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(59);
+  const title = page.locator("#settings-household-title");
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    await expectTheme(page, theme);
+    await title.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 20));
+    await expect(header).not.toBeInViewport();
+    expect(await title.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(rect.left + 5, 25));
+    })).toBe(true);
+  }
+  await setInset(44);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await openSync(page);
+  await expectSyncBackdrop(page);
+  await page.evaluate(() => window.scrollBy(0, 160));
+  await setInset(59);
+  expect(await header.evaluate((el) => el.getBoundingClientRect().top)).toBe(0);
+  await expectSyncBackdrop(page);
+  await closeSync(page);
+  await expect(header).not.toBeInViewport();
+});
 
 for (const initial of ["light", "dark"] as const) {
   const opposite = initial === "light" ? "dark" : "light";

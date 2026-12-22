@@ -117,9 +117,11 @@ npm run test:e2e -- isolation.spec.ts persistence.spec.ts --repeat-each=2
 ```
 
 Theme tests cover the root surface, iOS status-bar metadata, live system-theme
-changes, explicit overrides, and offline PWA reloads in both engines. WebKit does
-not emulate the physical iPhone notch or Home Screen status bar: also check the
-installed app on an iPhone in both themes after fully closing and reopening it.
+changes, explicit overrides, and offline PWA reloads in both engines. The Home
+Screen regression simulates `navigator.standalone` and changes the top safe area
+in Chromium (equivalent header padding in WebKit). Neither engine emulates the
+physical notch or system icons. Reopen the installed app on an iPhone in both
+themes and check that the header scrolls away and the sync menu stays anchored.
 
 The theme spec also fetches the emitted manifest and checks that Android's
 installed launch/navigation fallback matches the dark app surface while the

@@ -17,6 +17,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      npm_config_registry: https://registry.npmjs.org/
     # A new push cancels the previous run of the same PR; deploy runs get a unique group.
     concurrency:
       group: check-${{ github.event.pull_request.number || github.run_id }}

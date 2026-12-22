@@ -30,6 +30,8 @@ jobs:
   copilot-setup-steps:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      npm_config_registry: https://registry.npmjs.org/
     permissions:
       contents: read
     steps:
@@ -43,4 +45,4 @@ jobs:
             api/package-lock.json
             jobs/package-lock.json
       - name: Check registry and install frontend, API and jobs dependencies
-        run: npm run setup:approved
+        run: npm run setup:dependencies

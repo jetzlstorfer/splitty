@@ -12,10 +12,10 @@
     "@azure/data-tables": "^13.3.0",
     "@azure/functions": "^4.17.1",
     "@azure/identity": "^4.14.1",
-    "@azure/msal-node": "^7.2.3"
+    "@azure/msal-node": "^7.2.4"
   },
   "devDependencies": {
-    "@types/node": "^26.6.10",
+    "@types/node": "^26.6.11",
     "azurite": "^3.38.0",
     "tsx": "^4.19.2",
     "typescript": "~6.0.3"

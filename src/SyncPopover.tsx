@@ -20,10 +20,11 @@ export function SyncPopover({ id, online, busy, pending, attention, upToDate, lo
     const popover = popoverRef.current;
     const header = popover?.closest("header");
     if (!popover || !header) return;
-    const align = () => popover.style.setProperty("--sync-header-bottom", `${header.getBoundingClientRect().bottom}px`);
+    // The header pins to the viewport top while open, even if measured mid-scroll.
+    const align = () => popover.style.setProperty("--sync-header-bottom", `${header.getBoundingClientRect().height}px`);
     align();
     const observer = new ResizeObserver(align);
-    observer.observe(header);
+    observer.observe(header, { box: "border-box" });
     return () => observer.disconnect();
   }, []);
   return <div className="sync-control">

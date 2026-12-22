@@ -93,6 +93,9 @@ h1, h2, h3, p { margin-top: 0; }
 p { line-height: 1.55; }
 .app-shell { max-width: 760px; margin: auto; min-height: 100dvh; background: var(--cp-surface); }
 .topbar { position: sticky; top: 0; z-index: 5; padding: max(env(safe-area-inset-top), 4px) 16px 4px; display: flex; justify-content: space-between; align-items: center; min-height: 56px; background: var(--cp-surface); border-bottom: 1px solid transparent; }
+/* Let the frosted bar scroll out of the iOS status area unless it anchors the sync menu. */
+html[data-ios-standalone] { scroll-padding-top: calc(16px + env(safe-area-inset-top)); }
+html[data-ios-standalone] .topbar:not(:has(:popover-open)) { position: relative; }
 .wordmark { color: var(--cp-text); text-decoration: none; display: flex; align-items: center; font-size: 22px; font-weight: 650; letter-spacing: -.6px; }
 .brand-mark { margin-right: 10px; border-radius: 9px; }
 .topbar-actions { display: flex; align-items: center; gap: 4px; }

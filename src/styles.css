@@ -659,3 +659,8 @@ html[data-input-mode="pointer"] input.settings-name:read-only:focus-visible { ou
     to { transform: scaleX(1); }
   }
 }
+
+.heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.bank-candidates { list-style: none; margin: 12px 0; padding: 0; }
+.bank-candidate { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 8px 0; cursor: pointer; overflow-wrap: anywhere; }
+.bank-candidate input { margin-top: 2px; }

@@ -62,4 +62,11 @@ describe("bank statement import", () => {
     expect(result.errors).toEqual([]);
     expect(result.candidates[0].entry.amountCents).toBe(50000);
   });
+  it("does not preselect English own-account transfers", async () => {
+    const text = "Date,Description,Amount\n2025-01-02,Transfer to own account - rent reserve,-300.00\n2025-01-03,Rent,-500.00\n";
+    const result = await previewBankImport(text, "a", new Set());
+    const byText = (value: string) => result.candidates.find((c) => c.entry.description.includes(value))!;
+    expect(byText("own account").selected).toBe(false);
+    expect(byText("Rent").selected).toBe(true);
+  });
 });

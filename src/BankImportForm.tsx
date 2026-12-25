@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { isActiveDatabase, queueNewReceipts, type Preferences, type SplittyDatabase } from "./db";
 import type { BankPreview } from "./bankImport";
 import { useLocale } from "./i18n";
 import { Sheet } from "./Controls";
+import { expenseCategory } from "./categories";
 
 export default function BankImportForm({ database, preferences: p, close, saved }: { database: SplittyDatabase; preferences: Preferences; close: () => void; saved: () => void }) {
   const { t, message, money, number, person } = useLocale();
@@ -12,17 +13,20 @@ export default function BankImportForm({ database, preferences: p, close, saved 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const readToken = useRef(0);
 
   async function choose(file?: File) {
     if (!file) return;
+    const token = ++readToken.current;
     setError(""); setPreview(null); setText(""); setFilename(file.name);
     try {
       if (file.size > 10_000_000) throw new Error("Choose an export smaller than 10 MB.");
       const content = await file.text();
       const { readBankCsv } = await import("./bankImport");
       readBankCsv(content);
+      if (token !== readToken.current) return;
       setText(content);
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not read this file."); }
+    } catch (e) { if (token === readToken.current) setError(e instanceof Error ? e.message : "Could not read this file."); }
   }
   async function inspect() {
     setBusy(true); setError("");
@@ -30,7 +34,7 @@ export default function BankImportForm({ database, preferences: p, close, saved 
       const { previewBankImport } = await import("./bankImport");
       const existing = await database.entries.toArray();
       const result = await previewBankImport(text, p.member, new Set(existing.map((entry) => entry.id)),
-        existing.filter((entry) => !entry.deleted));
+        existing.filter((entry) => !entry.deleted && expenseCategory(entry.description, entry.category, entry.kind) !== "payment"));
       setPreview(result);
       setSelected(new Set(result.candidates.filter((candidate) => candidate.selected).map((candidate) => candidate.entry.id)));
     } catch (e) { setError(e instanceof Error ? e.message : "Could not preview this import."); }

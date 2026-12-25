@@ -28,7 +28,7 @@ const aliases = {
 
 // Categories that usually describe household costs two people share.
 const sharedCategories = new Set<Category>(["home", "utilities", "internet", "groceries", "cleaning"]);
-const privateHints = /\b(privat\w*|eigen\w*|sparkonto|umbuchung)\b/i;
+const privateHints = /\b(privat\w*|eigen\w*|sparkonto|umbuchung|own account|own accounts|savings?|transfer to (?:my|own)|internal transfer|between accounts)\b/i;
 
 function pick(headers: string[], names: readonly string[]): string | undefined {
   return names.find((name) => headers.includes(name));

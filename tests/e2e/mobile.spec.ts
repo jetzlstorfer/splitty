@@ -460,6 +460,41 @@ test("local-development sign-in and two devices converge after an offline change
   } finally { await second.close(); }
 });
 
+test("previews, selects, saves and deduplicates a bank statement import", async ({ page }) => {
+  await page.goto("/");
+  const csv = "Buchungstag;Verwendungszweck;Betrag;Währung;Buchungsreferenz\n"
+    + "02.01.2025;Miete 01/2025;-965,00;EUR;R1\n"
+    + "05.01.2025;Strom Teilbetrag;-74,20;EUR;R2\n"
+    + "12.01.2025;Umbuchung auf Sparkonto;-1.200,00;EUR;R3\n"
+    + "15.01.2025;Gehalt 01/2025;+2.575,00;EUR;R4\n";
+  async function preview() {
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByRole("button", { name: "Bank statement", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Import bank statement" });
+    await dialog.getByLabel("Bank statement CSV").setInputFiles({
+      name: "synthetic-bank.csv", mimeType: "text/csv", buffer: Buffer.from(csv)
+    });
+    await dialog.getByRole("button", { name: "Preview import" }).click();
+    return dialog;
+  }
+  let dialog = await preview();
+  await expect(dialog.getByRole("heading", { name: "3 suggested expenses" })).toBeVisible();
+  await expect(dialog.getByText("1 incoming payments ignored")).toBeVisible();
+  await expect(dialog.getByText("Selected: 2 · €1,039.20")).toBeVisible();
+  await expect(dialog.getByRole("checkbox", { name: /Umbuchung/ })).not.toBeChecked();
+  await dialog.getByRole("checkbox", { name: /Strom/ }).uncheck();
+  await expect(dialog.getByText("Selected: 1 · €965.00")).toBeVisible();
+  await dialog.getByRole("button", { name: "Confirm import" }).click();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Expenses", exact: true }).click();
+  await expect(page.getByText(/Miete 01\/2025/)).toBeVisible();
+  await expect(page.getByText(/Strom Teilbetrag/)).toHaveCount(0);
+  dialog = await preview();
+  await expect(dialog.getByText("1 already imported · skipped")).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "2 suggested expenses" })).toBeVisible();
+});
+
 test("previews, reconciles and deduplicates a Splitwise import", async ({ page }) => {
   await page.goto("/");
   const csv = "Datum,Beschreibung,Kategorie,Kosten,Währung,Alex,Sam\n"

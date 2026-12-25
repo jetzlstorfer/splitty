@@ -104,7 +104,7 @@ test("expense description and search match the rounded todo field border and foc
       const search = page.getByRole("searchbox", { name: "Search expenses" });
       const searchField = page.locator(".search");
       expect(await fieldStyle(searchField)).toEqual(unfocused);
-      await page.getByRole("button", { name: "Import", exact: true }).focus();
+      await page.getByRole("button", { name: "Bank statement", exact: true }).focus();
       await page.keyboard.press("Tab");
       await expect(search).toBeFocused();
       expect(await fieldStyle(searchField)).toEqual(focused);

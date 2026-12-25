@@ -12,3 +12,7 @@ The export's final `Gesamtbilanz` row is checked, not imported. Member columns r
 Import IDs hash normalized source rows with occurrence numbers. Re-importing a complete export is safe; distinct but identical rows remain distinct. A partial export cannot identify which occurrence of an indistinguishable duplicate row it contains, so use complete exports for repeat imports. Deleted imports remain tombstones and are not resurrected by a later import.
 
 Import previews are processed locally. Confirmed entries are saved locally first, then sync only to the configured backend. Keep exports private; CSVs, backups, and local settings are excluded from Git.
+
+## Bank statements
+
+Use **Search → Bank statement** to import debits from a bank CSV (German or English column names, e.g. `Buchungstag`, `Verwendungszweck`, `Betrag`). Only debits are suggested; incoming payments such as salary or refunds are ignored. Suggested expenses are paid by the person using this device and split equally; rent, utilities, internet, groceries and cleaning are preselected, transfers to your own accounts are not. Entries that match an existing expense by date and amount are flagged as possible duplicates and are not preselected. Nothing is saved until you confirm, and the file is processed locally. Re-importing the same statement skips rows already imported.

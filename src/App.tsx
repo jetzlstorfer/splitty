@@ -14,6 +14,7 @@ import CategorizePage from "./CategorizePage";
 import ExpenseIcon from "./ExpenseIcon";
 import ExpenseForm from "./ExpenseForm";
 import ImportForm from "./ImportForm";
+import BankImportForm from "./BankImportForm";
 import { LegalLinks } from "./LegalPage";
 import { ExpenseWelcome, HouseholdSetup, InvitationLanding, JoinInvitation, LocalRecordsNotice, recordCounts, useDismissal, type SharingAvailability } from "./Onboarding";
 import SettingsPage, { type SettingsSection } from "./SettingsPage";
@@ -57,6 +58,7 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
   const [todoForm, setTodoForm] = useState<"new" | Todo | null>(null);
   const [swipedEntry, setSwipedEntry] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [bankImporting, setBankImporting] = useState(false);
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(100);
   const [error, setError] = useState("");
@@ -86,7 +88,7 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
     const failure = (event: Event) => setError(String((event as CustomEvent).detail));
     const available = (event: Event) => setUpdate(() => (event as CustomEvent<() => Promise<void>>).detail);
     const closeDrafts = () => {
-      setForm(null); setTodoForm(null); setImporting(false); setSwipedEntry(null); setSaveFeedback(null);
+      setForm(null); setTodoForm(null); setImporting(false); setBankImporting(false); setSwipedEntry(null); setSaveFeedback(null);
     };
     window.addEventListener("splitty-database-changing", closeDrafts);
     window.addEventListener("splitty-error", failure); window.addEventListener("splitty-update", available);
@@ -295,7 +297,10 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
         </> : <>
           <header className="page-heading">
             <div><h1>{t("Search")}</h1><p>{shown.length === 1 ? t("1 entry") : t("{count} entries", { count: number(shown.length) })}</p></div>
-            <button className="pill-button" onClick={() => setImporting(true)}><Upload size={16} />{t("Import")}</button>
+            <div className="heading-actions">
+              <button className="pill-button" onClick={() => setImporting(true)}><Upload size={16} />{t("Import")}</button>
+              <button className="pill-button" onClick={() => setBankImporting(true)}><Upload size={16} />{t("Bank statement")}</button>
+            </div>
           </header>
           <label className="search"><Search size={19} /><input aria-label={t("Search expenses")} type="search" placeholder={t("Description, category or date")} value={search} onChange={(e) => { setSearch(e.target.value); setLimit(100); }} />{search && <button type="button" className="icon-button" aria-label={t("Clear search")} onClick={(event) => {
             setSearch(""); setLimit(100); event.currentTarget.parentElement?.querySelector("input")?.focus();
@@ -363,6 +368,7 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
       saved();
     }} />}
     {importing && <ImportForm database={ledger.database} preferences={p} close={() => setImporting(false)} saved={saved} />}
+    {bankImporting && <BankImportForm database={ledger.database} preferences={p} close={() => setBankImporting(false)} saved={saved} />}
     {install.guideOpen && <Sheet title={t("Install Splitty")} close={install.closeGuide}>
       <div className="install-guide">
         <p>{t("Add Splitty to your Home Screen for quick access and offline use.")}</p>

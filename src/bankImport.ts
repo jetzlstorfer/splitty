@@ -28,6 +28,8 @@ const aliases = {
 
 // Categories that usually describe household costs two people share.
 const sharedCategories = new Set<Category>(["home", "utilities", "internet", "groceries", "cleaning"]);
+// Matched against normalizeText output, where umlauts lose their dots (ü → u).
+const feeHints = /\b(bank fees?|spesen|entgelt\w*|\w*gebuhr\w*|kontofuhrung\w*|service charges?|account fees?)\b/i;
 const privateHints = /\b(privat\w*|eigen\w*|sparkonto|umbuchung|own account|own accounts|savings?|transfer to (?:my|own)|internal transfer|between accounts)\b/i;
 
 function pick(headers: string[], names: readonly string[]): string | undefined {
@@ -38,7 +40,10 @@ function pick(headers: string[], names: readonly string[]): string | undefined {
 export function parseBankAmount(value: string): number {
   const text = value.trim().replace(/\s/g, "").replace(/^\+/, "");
   let normalized = text;
-  if (text.includes(",")) normalized = text.replace(/\./g, "").replace(",", ".");
+  if (text.includes(",")) {
+    if (!/^-?(?:\d+|\d{1,3}(?:\.\d{3})+),\d{1,2}$/.test(text)) throw new Error("Invalid amount.");
+    normalized = text.replace(/\./g, "").replace(",", ".");
+  }
   else if (/^-?\d{1,3}(?:\.\d{3})+$/.test(text)) normalized = text.replace(/\./g, "");
   if (!/^-?\d+(?:\.\d{1,2})?$/.test(normalized)) throw new Error("Invalid amount.");
   return parseMoney(normalized, true);
@@ -98,7 +103,7 @@ export async function previewBankImport(
       const description = (payee && purpose ? `${payee} – ${purpose}` : payee || purpose).slice(0, 500);
       if (!description) throw new Error("Missing or overly long description.");
       const category = detectCategory(`${payee} ${purpose}`);
-      const canonical = JSON.stringify([date, payee, purpose, amountCents, reference]);
+      const canonical = JSON.stringify([payer, date, payee, purpose, amountCents, reference]);
       const occurrence = (occurrences.get(canonical) ?? 0) + 1;
       occurrences.set(canonical, occurrence);
       const importKey = `bank-${(await hash(canonical)).slice(0, 48)}-${occurrence}`;
@@ -112,7 +117,7 @@ export async function previewBankImport(
           currency: "EUR", amountCents, paidBy: payer, shareA, balanceA: expenseBalance(amountCents, payer, shareA),
           splitType: "equal", categoryMode: "auto", importKey, revision: 0, updatedAt: timestamp, deleted: false
         },
-        selected: sharedCategories.has(category) && !privateHints.test(normalizeText(`${payee} ${purpose}`)) && !possibleDuplicate,
+        selected: sharedCategories.has(category) && !privateHints.test(normalizeText(`${payee} ${purpose}`)) && !feeHints.test(normalizeText(`${payee} ${purpose}`)) && !possibleDuplicate,
         possibleDuplicate
       });
     } catch (error) {

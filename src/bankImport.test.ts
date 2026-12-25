@@ -19,6 +19,9 @@ describe("bank statement import", () => {
     expect(parseBankDate("05.01.2025")).toBe("2025-01-05");
     expect(() => parseBankDate("31.02.2025")).toThrow();
     expect(() => parseBankAmount("abc")).toThrow();
+    expect(() => parseBankAmount("-12.34,56")).toThrow();
+    expect(() => parseBankAmount("-1.2.3,45")).toThrow();
+    expect(parseBankAmount("-1.234.567,89")).toBe(-123456789);
   });
   it("suggests only debits and preselects shared household costs", async () => {
     const result = await previewBankImport(fixture, "a", new Set());
@@ -68,5 +71,19 @@ describe("bank statement import", () => {
     const byText = (value: string) => result.candidates.find((c) => c.entry.description.includes(value))!;
     expect(byText("own account").selected).toBe(false);
     expect(byText("Rent").selected).toBe(true);
+  });
+  it("does not preselect bank fees in English or German", async () => {
+    const text = "Date,Description,Amount\n2025-01-02,Bank fee for rent transfer,-5.00\n2025-01-03,Kontoführungsgebühr Miete,-6.00\n2025-01-04,Rent,-500.00\n";
+    const result = await previewBankImport(text, "a", new Set());
+    const selected = result.candidates.filter((c) => c.selected).map((c) => c.entry.description);
+    expect(selected).toEqual(["Rent"]);
+  });
+  it("gives each member their own IDs for identical rows without references", async () => {
+    const text = "Date,Description,Amount\n2025-01-03,Rent,-500.00\n";
+    const a = await previewBankImport(text, "a", new Set());
+    const b = await previewBankImport(text, "b", new Set());
+    expect(a.candidates[0].entry.id).not.toBe(b.candidates[0].entry.id);
+    const again = await previewBankImport(text, "a", new Set([a.candidates[0].entry.id]));
+    expect(again.duplicates).toBe(1);
   });
 });

@@ -24,8 +24,10 @@ describe("bilingual expense category detection", () => {
     expect(detectCategory(description)).toBe(category);
   });
   it.each([
-    ["Wurstsemmel Imbiss", "restaurant"], ["Reisebüro", "general"], ["Reisekosten", "general"]
-  ])("keeps %s out of groceries", (description, category) => {
+    ["Kaffee mit Milch", "coffee"], ["Semmel im Imbiss", "restaurant"], ["Wurstsemmel Imbiss", "restaurant"],
+    ["Milch und Brot beim Billa", "groceries"], ["Eier Hofer", "groceries"], ["Pizza mit Käse", "restaurant"],
+    ["Reisebüro", "general"], ["Reisekosten", "general"]
+  ])("resolves mixed food description %s to %s", (description, category) => {
     expect(detectCategory(description)).toBe(category);
   });
   it.each(["spare parts", "unicorn", "uniform", "gastronomy", "shellfish", "jetlag", "blue sky", "vergessen", "ikigai", "Unknown purchase"])("does not use substring matches for %s", (description) => {

@@ -23,6 +23,11 @@ describe("bilingual expense category detection", () => {
   ])("recognizes %s as %s", (description, category) => {
     expect(detectCategory(description)).toBe(category);
   });
+  it.each([
+    ["Wurstsemmel Imbiss", "restaurant"], ["Reisebüro", "general"], ["Reisekosten", "general"]
+  ])("keeps %s out of groceries", (description, category) => {
+    expect(detectCategory(description)).toBe(category);
+  });
   it.each(["spare parts", "unicorn", "uniform", "gastronomy", "shellfish", "jetlag", "blue sky", "vergessen", "ikigai", "Unknown purchase"])("does not use substring matches for %s", (description) => {
     expect(detectCategory(description)).toBe("general");
   });
@@ -37,6 +42,8 @@ describe("bilingual expense category detection", () => {
       "swimming pool", "indoor pool", "outdoor pool", "swimming lessons", "gym membership", "bike repair"
     ]],
     ["groceries", [
+      "Brot", "Semmel", "Semmeln", "Eier", "Ei", "Brot, Semmeln, Eier", "Milch", "Butter", "Käse", "Joghurt",
+      "Wurst", "Schinken", "Nudeln", "Kartoffeln", "Äpfel", "bread", "eggs", "milk",
       "Lebensmitteleinkauf", "Gemüse", "Bäckerei", "Baeckerei", "Metzgerei", "Bauernmarkt",
       "MPreis", "ADEG", "Sutterlüty", "Nah & Frisch", "Denn's Biomarkt", "Kaufland", "bakery"
     ]],

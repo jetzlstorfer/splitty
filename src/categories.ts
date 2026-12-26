@@ -44,6 +44,9 @@ const rules: Array<[Category, string[]]> = [
     "adeg", "sutterlüty", "kaufland", "netto", "norma", "tegut", "supermarkt", "lebensmittel",
     "lebensmitteleinkauf", "wocheneinkauf", "gemüse", "obst", "bäckerei", "bäcker", "backerei",
     "fleischerei", "metzger", "metzgerei", "bauernmarkt", "wochenmarkt", "biomarkt", "brot", "semmeln",
+    "semmel", "weckerl", "kornspitz", "gebäck", "brötchen", "eier", "ei", "milch", "butter", "käse", "joghurt",
+    "topfen", "obers", "wurst", "schinken", "fleisch", "nudeln", "mehl", "zucker", "kartoffeln",
+    "erdäpfel", "äpfel", "bananen", "müsli", "bread", "eggs", "milk", "cheese",
     "groceries", "grocery", "supermarket", "bakery", "butcher", "farmers market"
   ]],
   ["coffee", [

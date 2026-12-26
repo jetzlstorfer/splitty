@@ -196,6 +196,14 @@ for (const [category, terms] of [
   for (const term of terms) aliases.set(normalizeText(term), category);
 }
 
+// Everyday food words only apply when no other rule matches, so "Kaffee mit Milch"
+// stays coffee and "Semmel im Imbiss" stays restaurant.
+const groceryFallbackTerms = [
+  "semmel", "weckerl", "kornspitz", "gebäck", "brötchen", "eier", "ei", "milch", "butter", "käse", "joghurt",
+  "topfen", "obers", "wurst", "schinken", "fleisch", "nudeln", "mehl", "zucker", "kartoffeln",
+  "erdäpfel", "äpfel", "bananen", "müsli", "bread", "eggs", "milk", "cheese"
+].map(normalizeText);
+
 // Prefer specific phrases over individual words and short retailer names (e.g. "H&M").
 const detectionRules = normalizedRules.flatMap(([category, terms]) =>
   terms.map((term) => ({ category, term, words: term.split(" ").length })))
@@ -212,6 +220,7 @@ export function detectCategory(description: string): Category {
   for (const { category, term } of detectionRules) {
     if (text.includes(` ${term} `)) return category;
   }
+  if (groceryFallbackTerms.some((term) => text.includes(` ${term} `))) return "groceries";
   return "general";
 }
 

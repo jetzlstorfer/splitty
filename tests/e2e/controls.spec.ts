@@ -587,6 +587,7 @@ test("import mapping and cancellable restore use app controls without changing s
   await english(page);
   await page.getByRole("navigation").getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("button", { name: "Import", exact: true }).click();
+  await page.getByRole("button", { name: "Import", exact: true }).first().click();
   const csv = "Date,Description,Category,Cost,Currency,Alex,Sam\n2026-10-01,Original description,General,10.00,EUR,5.00,-5.00";
   await page.getByLabel("Splitwise CSV", { exact: true }).setInputFiles({ name: "synthetic.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   const mapping = page.getByLabel("Export column for You", { exact: true });

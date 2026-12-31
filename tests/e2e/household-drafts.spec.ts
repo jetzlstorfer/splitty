@@ -41,6 +41,7 @@ for (const draft of ["expense", "to-do", "CSV import", "backup restore"] as cons
     } else if (draft === "CSV import") {
       await navigate("Search");
       await page.getByRole("button", { name: "Import", exact: true }).click();
+      await page.getByRole("button", { name: "Import", exact: true }).first().click();
       await page.getByLabel("Splitwise CSV").setInputFiles({
         name: "synthetic.csv", mimeType: "text/csv",
         buffer: Buffer.from("Date,Description,Category,Cost,Currency,Alex,Sam\n2024-03-01,Unsubmitted import,General,10.00,EUR,5.00,-5.00")

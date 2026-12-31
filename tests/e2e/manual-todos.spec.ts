@@ -158,10 +158,13 @@ test("todo and expense add buttons share their floating position, styling, and k
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();
   await expect(action).toBeFocused();
-  for (const tab of ["Suche", "Statistik", "Einstellungen"]) {
+  for (const tab of ["Statistik", "Einstellungen"]) {
     await nav.getByRole("button", { name: tab, exact: true }).click();
     await expect(action).toHaveCount(0);
   }
+  await nav.getByRole("button", { name: "Suche", exact: true }).click();
+  await expect(action).toHaveClass(/speed-dial-toggle/);
+  await expect(action).not.toHaveAccessibleName(/hinzufügen/);
 });
 
 test("todo rows match expense text and column alignment in both themes", async ({ page }, info) => {

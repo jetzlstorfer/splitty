@@ -385,6 +385,9 @@ test("search import speed dial fans out, closes and keeps import reachable", asy
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("button", { name: "Kontoauszug", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Importieren", exact: true })).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Kontoauszug", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Importieren", exact: true }).first()).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(toggle).toBeFocused();
@@ -393,4 +396,5 @@ test("search import speed dial fans out, closes and keeps import reachable", asy
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Schließen" }).first().click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toBeFocused();
 });

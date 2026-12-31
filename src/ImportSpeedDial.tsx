@@ -33,13 +33,18 @@ export default function ImportSpeedDial({ open, setOpen, importFile, importBank 
 
   useEffect(() => () => setOpen(false), [setOpen]);
 
-    const choose = (action: () => void) => () => { setOpen(false); action(); };
+  // Focus the toggle first: the sheet remembers the focused element and restores it on close.
+  const choose = (action: () => void) => () => { toggle.current?.focus(); setOpen(false); action(); };
+  const first = useRef<HTMLButtonElement>(null);
+  // Move into the actions when the dial opens: they precede the toggle in DOM order,
+  // so Tab from the toggle would otherwise skip them.
+  useEffect(() => { if (open) first.current?.focus(); }, [open]);
 
   return <>
     {open && <div className="speed-dial-scrim" aria-hidden="true" />}
     <div ref={root} className={`speed-dial${open ? " open" : ""}`}>
       <div className="speed-dial-actions" id="import-speed-dial" hidden={!open}>
-        <button type="button" className="speed-dial-action" onClick={choose(importBank)}>
+        <button ref={first} type="button" className="speed-dial-action" onClick={choose(importBank)}>
           <span className="speed-dial-label">{t("Bank statement")}</span>
           <span className="speed-dial-icon"><Landmark size={20} /></span>
         </button>

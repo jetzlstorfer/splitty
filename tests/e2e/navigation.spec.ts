@@ -195,6 +195,7 @@ test.describe("touch navigation", () => {
 async function importExpenses(page: Page, count: number) {
   await page.getByRole("button", { name: "Suche", exact: true }).click();
   await page.getByRole("button", { name: "Importieren", exact: true }).click();
+  await page.getByRole("button", { name: "Importieren", exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: "Aus Splitwise importieren" });
   const rows = Array.from({ length: count }, (_, index) =>
     `2026-10-${String(index % 16 + 1).padStart(2, "0")},Einkauf ${index + 1},Lebensmittel,2.00,EUR,1.00,-1.00`);
@@ -218,7 +219,9 @@ test("search owns import, filtering, pagination and editing without filtering Ex
   await expect(page.locator(".add-button")).toBeVisible();
   await nav.getByRole("button", { name: "Suche", exact: true }).click();
   await expect(nav.getByRole("button", { name: "Suche", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(page.locator(".add-button")).toHaveCount(0);
+  await expect(page.locator(".add-button")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Ausgabe hinzufügen" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Kontoauszug", exact: true })).toBeHidden();
   await expect(page.getByRole("heading", { name: "Noch keine Ausgaben" })).toBeVisible();
 
   await importExpenses(page, 105);
@@ -367,4 +370,27 @@ test("compact mobile layout measures density at 320px and 393px and keeps all fi
       }
     }
   }
+});
+
+test("search import speed dial fans out, closes and keeps import reachable", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Suche", exact: true }).click();
+  const toggle = page.locator(".speed-dial-toggle");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: "Kontoauszug", exact: true })).toBeHidden();
+  const box = await toggle.boundingBox();
+  const viewport = page.viewportSize()!;
+  expect(box!.x + box!.width).toBeGreaterThan(viewport.width - 40);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("button", { name: "Kontoauszug", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Importieren", exact: true })).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toBeFocused();
+  await toggle.click();
+  await page.getByRole("button", { name: "Kontoauszug", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Schließen" }).first().click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
 });

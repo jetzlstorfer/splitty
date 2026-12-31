@@ -170,6 +170,7 @@ test("German import feedback, existing category icons, and translations preserve
     + "2024-01-07,Gesamtbilanz,,,EUR,20.00,-20.00\n";
   await page.getByRole("button", { name: "Suche", exact: true }).click();
   await page.getByRole("button", { name: "Importieren", exact: true }).click();
+  await page.getByRole("button", { name: "Importieren", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
   const file = dialog.getByLabel("Splitwise-CSV", { exact: true });
   await file.setInputFiles({ name: "synthetic.csv", mimeType: "text/csv", buffer: Buffer.from(csv.replace("10.00,EUR", "10.00,USD")) });

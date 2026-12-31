@@ -42,7 +42,12 @@ export default function ImportSpeedDial({ open, setOpen, importFile, importBank 
 
   return <>
     {open && <div className="speed-dial-scrim" aria-hidden="true" />}
-    <div ref={root} className={`speed-dial${open ? " open" : ""}`}>
+    <div ref={root} className={`speed-dial${open ? " open" : ""}`}
+      onBlur={(event) => {
+        // Close when focus leaves the dial so covered page controls cannot take keyboard input.
+        const next = event.relatedTarget as Node | null;
+        if (open && next && !event.currentTarget.contains(next)) setOpen(false);
+      }}>
       <div className="speed-dial-actions" id="import-speed-dial" hidden={!open}>
         <button ref={first} type="button" className="speed-dial-action" onClick={choose(importBank)}>
           <span className="speed-dial-label">{t("Bank statement")}</span>

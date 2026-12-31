@@ -272,6 +272,21 @@ input::placeholder { color: var(--cp-text-soft); }
 }
 .expense-action { position: fixed; bottom: calc(76px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(100%, 760px); padding: 0 16px; display: flex; justify-content: flex-end; pointer-events: none; z-index: 5; }
 .add-button { background: var(--cp-accent); color: var(--cp-accent-fg); border-radius: 28px; padding: 14px 20px; min-height: 52px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; box-shadow: var(--cp-shadow); pointer-events: auto; }
+.speed-dial { position: fixed; bottom: calc(76px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(100%, 760px); padding: 0 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; pointer-events: none; z-index: 7; }
+.speed-dial-scrim { position: fixed; inset: 0; background: var(--cp-overlay); z-index: 6; }
+.speed-dial-toggle { width: 56px; height: 56px; min-height: 56px; padding: 0; justify-content: center; border-radius: 50%; }
+.speed-dial-toggle > svg { transition: transform .2s ease; }
+.speed-dial.open .speed-dial-toggle > svg { transform: rotate(45deg); }
+.speed-dial-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; margin: 0; }
+.speed-dial-actions[hidden] { display: none; }
+.speed-dial-action { display: flex; align-items: center; gap: 12px; padding: 0; background: none; border: 0; color: inherit; pointer-events: auto; cursor: pointer; }
+.speed-dial-label { background: var(--cp-surface); color: var(--cp-text); border-radius: 8px; padding: 6px 12px; font-size: 14px; font-weight: 600; box-shadow: var(--cp-shadow); }
+.speed-dial-icon { width: 44px; height: 44px; margin-right: 6px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--cp-accent-soft); color: var(--cp-accent-text); box-shadow: var(--cp-shadow); }
+@media (prefers-reduced-motion: no-preference) {
+  .speed-dial-action { animation: speed-dial-in .18s var(--cp-ease-out) both; }
+  .speed-dial-action:first-child { animation-delay: .04s; }
+  @keyframes speed-dial-in { from { opacity: 0; transform: translateY(12px) scale(.9); } to { opacity: 1; transform: none; } }
+}
 .sheet { color: var(--cp-text); background: var(--cp-surface); border: 0; width: 100%; max-width: 540px; height: 100dvh; max-height: 100dvh; margin: auto; padding: 0 0 env(safe-area-inset-bottom); border-radius: 0; overflow-y: auto; overscroll-behavior: contain; }
 .sheet::backdrop { background: var(--cp-overlay); }
 .sheet-head { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--cp-border); padding: max(8px, env(safe-area-inset-top)) 12px 8px; position: sticky; top: 0; background: var(--cp-surface); z-index: 1; }
@@ -660,7 +675,6 @@ html[data-input-mode="pointer"] input.settings-name:read-only:focus-visible { ou
   }
 }
 
-.heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .bank-candidates { list-style: none; margin: 12px 0; padding: 0; }
 .bank-candidate { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; min-height: 44px; padding: 8px 0; cursor: pointer; overflow-wrap: anywhere; }
 .bank-candidate input { flex: 0 0 auto; width: 20px; min-width: 20px; height: 20px; min-height: 20px; margin-top: 2px; padding: 0; }

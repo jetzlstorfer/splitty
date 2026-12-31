@@ -104,8 +104,7 @@ test("expense description and search match the rounded todo field border and foc
       const search = page.getByRole("searchbox", { name: "Search expenses" });
       const searchField = page.locator(".search");
       expect(await fieldStyle(searchField)).toEqual(unfocused);
-      await page.getByRole("button", { name: "Bank statement", exact: true }).focus();
-      await page.keyboard.press("Tab");
+      await search.focus();
       await expect(search).toBeFocused();
       expect(await fieldStyle(searchField)).toEqual(focused);
       await expect(search).toHaveCSS("outline-style", "none");
@@ -469,6 +468,7 @@ test("previews, selects, saves and deduplicates a bank statement import", async 
     + "15.01.2025;Gehalt 01/2025;+2.575,00;EUR;R4\n";
   async function preview() {
     await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByRole("button", { name: "Import", exact: true }).click();
     await page.getByRole("button", { name: "Bank statement", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Import bank statement" });
     await dialog.getByLabel("Bank statement CSV").setInputFiles({
@@ -504,6 +504,7 @@ test("previews, reconciles and deduplicates a Splitwise import", async ({ page }
   async function preview() {
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await page.getByRole("button", { name: "Import", exact: true }).click();
+    await page.getByRole("button", { name: "Import", exact: true }).first().click();
     const dialog = page.getByRole("dialog", { name: "Import from Splitwise" });
     await dialog.getByLabel("Splitwise CSV").setInputFiles({
       name: "synthetic.csv", mimeType: "text/csv", buffer: Buffer.from(csv)

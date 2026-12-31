@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useState } from "react";
 import {
-  BarChart3, Check, ClipboardCheck, Download, Plus, Receipt, RefreshCw, Search, Settings, Sparkles, Upload, X
+  BarChart3, Check, ClipboardCheck, Download, Plus, Receipt, RefreshCw, Search, Settings, Sparkles, X
 } from "lucide-react";
 import type { Entry } from "../shared/model";
 import { translate } from "../shared/i18n";
@@ -15,6 +15,7 @@ import ExpenseIcon from "./ExpenseIcon";
 import ExpenseForm from "./ExpenseForm";
 import ImportForm from "./ImportForm";
 import BankImportForm from "./BankImportForm";
+import ImportSpeedDial from "./ImportSpeedDial";
 import { LegalLinks } from "./LegalPage";
 import { ExpenseWelcome, HouseholdSetup, InvitationLanding, JoinInvitation, LocalRecordsNotice, recordCounts, useDismissal, type SharingAvailability } from "./Onboarding";
 import SettingsPage, { type SettingsSection } from "./SettingsPage";
@@ -59,6 +60,7 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
   const [swipedEntry, setSwipedEntry] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [bankImporting, setBankImporting] = useState(false);
+  const [importMenu, setImportMenu] = useState(false);
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(100);
   const [error, setError] = useState("");
@@ -88,7 +90,7 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
     const failure = (event: Event) => setError(String((event as CustomEvent).detail));
     const available = (event: Event) => setUpdate(() => (event as CustomEvent<() => Promise<void>>).detail);
     const closeDrafts = () => {
-      setForm(null); setTodoForm(null); setImporting(false); setBankImporting(false); setSwipedEntry(null); setSaveFeedback(null);
+      setForm(null); setTodoForm(null); setImporting(false); setBankImporting(false); setImportMenu(false); setSwipedEntry(null); setSaveFeedback(null);
     };
     window.addEventListener("splitty-database-changing", closeDrafts);
     window.addEventListener("splitty-error", failure); window.addEventListener("splitty-update", available);
@@ -117,6 +119,7 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
   function navigate(next: typeof tab) {
     setSwipedEntry(null);
     setSaveFeedback(null);
+    setImportMenu(false);
     setTab(next);
     setLimit(100);
     window.scrollTo(0, 0);
@@ -242,7 +245,7 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
       </SyncPopover>
       </div>
     </header>
-    <main className={tab === "expenses" || tab === "todos" ? "with-expense-action" : undefined}>
+    <main className={tab === "expenses" || tab === "todos" || tab === "search" ? "with-expense-action" : undefined}>
       {error && <div className="banner error" role="alert">{message(error)}<button className="icon-button" aria-label={t("Dismiss error")} onClick={() => setError("")}><X size={18} /></button></div>}
       {update && <section className="update-card accent-hero" aria-labelledby="update-title">
         <div role="status">
@@ -297,10 +300,6 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
         </> : <>
           <header className="page-heading">
             <div><h1>{t("Search")}</h1><p>{shown.length === 1 ? t("1 entry") : t("{count} entries", { count: number(shown.length) })}</p></div>
-            <div className="heading-actions">
-              <button className="pill-button" onClick={() => setImporting(true)}><Upload size={16} />{t("Import")}</button>
-              <button className="pill-button" onClick={() => setBankImporting(true)}><Upload size={16} />{t("Bank statement")}</button>
-            </div>
           </header>
           <label className="search"><Search size={19} /><input aria-label={t("Search expenses")} type="search" placeholder={t("Description, category or date")} value={search} onChange={(e) => { setSearch(e.target.value); setLimit(100); }} />{search && <button type="button" className="icon-button" aria-label={t("Clear search")} onClick={(event) => {
             setSearch(""); setLimit(100); event.currentTarget.parentElement?.querySelector("input")?.focus();
@@ -352,6 +351,8 @@ function AppContent({ ledger }: { ledger: Snapshot | null }) {
         <Plus size={23} /><span>{t(tab === "todos" ? "Add to-do" : "Add expense")}</span>
       </button>
     </div>}
+    {tab === "search" && <ImportSpeedDial open={importMenu} setOpen={setImportMenu}
+      importFile={() => setImporting(true)} importBank={() => setBankImporting(true)} />}
     <nav className="bottom-nav" aria-label={t("Main navigation")}>
       <button className={tab === "expenses" || tab === "categorize" ? "active" : ""} aria-current={tab === "expenses" || tab === "categorize" ? "page" : undefined} onClick={() => navigate("expenses")}><Receipt size={22} /><span>{t("Expenses")}</span></button>
       <button className={tab === "todos" ? "active" : ""} aria-current={tab === "todos" ? "page" : undefined} onClick={() => navigate("todos")}><ClipboardCheck size={22} /><span>{t("To-dos")}{!!openTodos && <span className="nav-badge" aria-hidden="true">{number(openTodos)}</span>}</span></button>
